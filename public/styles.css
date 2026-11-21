@@ -239,3 +239,9 @@ img,.logo{-webkit-user-drag:none;user-drag:none}.brand,.logo,.myphoto,.thumb{-we
 body.bye::before{display:block!important;content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.42;background:url(/flowers-light.svg) 0 0/560px 560px}
 /* translations in PiousHalf pink */
 .verse .en,.hero .verse .en{color:#B03A62!important;font-weight:500}
+/* pure white page */
+body{background:#fff!important}
+.nav+*{background:transparent}
+.verse .en,.verse figcaption,.hero .promise,.section:not(.navy):not(.cta-band):not(.verses)>p,.section:not(.navy):not(.cta-band):not(.verses) h2{text-shadow:0 0 10px #fff,0 0 4px #fff}
+.verse .ar{text-shadow:0 1px 0 #fff3c4,0 2px 2px rgba(122,85,0,.25),0 0 22px #fff!important}
+body::before{opacity:.38}
