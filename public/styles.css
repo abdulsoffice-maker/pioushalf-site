@@ -245,3 +245,4 @@ body{background:#fff!important}
 .verse .en,.verse figcaption,.hero .promise,.section:not(.navy):not(.cta-band):not(.verses)>p,.section:not(.navy):not(.cta-band):not(.verses) h2{text-shadow:0 0 10px #fff,0 0 4px #fff}
 .verse .ar{text-shadow:0 1px 0 #fff3c4,0 2px 2px rgba(122,85,0,.25),0 0 22px #fff!important}
 body::before{opacity:.38}
+.social{margin-top:10px;text-align:center}.social a{color:#F4DD8F}
