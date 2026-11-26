@@ -25,6 +25,7 @@ PAYPAL_ENV = "live"   # "sandbox" for testing with Sandbox keys, "live" with Liv
 # Launch offer: first LAUNCH_CAP paid members, until LAUNCH_ENDS (YYYY-MM-DD)
 LAUNCH_CAP = "1000"
 LAUNCH_ENDS = "2027-03-31"
+EXPORT_NOTE = "Export of services under Letter of Undertaking (LUT), ARN AD271126020931C dated 19-11-2026. Zero-rated supply, no IGST charged."
 REQUIRE_MEMBERSHIP = "0"
 
 # Secrets (never commit). Set with: wrangler pages secret put NAME
