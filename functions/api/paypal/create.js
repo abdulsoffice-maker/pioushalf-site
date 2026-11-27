@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env, fetchFn = fetch }) {
   const email = String(b.email || "").trim().toLowerCase();
   const name = String(b.name || "").trim(), country = String(b.country || "").trim();
   if (!plan || name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || country.length < 2) return json({ error: "Please complete all required fields" }, 400);
-  if (plan && plan.limited && !(await launchStatus(env)).open) return json({ error: "The launch offer has ended. Please choose another plan." }, 409);
+  if (plan && plan.limited && !(await launchStatus(env)).open) return json({ error: "The Merciful Offer has closed. Please check back for new prices." }, 409);
   if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET) return json({ error: "PayPal is not switched on yet" }, 503);
 
   const disc = discountFor(b.plan, await sisterEligible(request, env), b.email);

@@ -1,6 +1,7 @@
 // GET /api/browse?min_age=&max_age=&country=&min_trust=&offset=  -> opposite-gender, guardian-verified profiles.
 // Shows only profile basics. Never emails, contact details or photos.
-import { json, getMember, TRUST_SQL } from "../_lib.js";
+import { json, getMember, TRUST_SQL, hasActiveMembership } from "../_lib.js";
+import { freeWindow } from "../_plans.js";
 
 export async function onRequestGet({ request, env }) {
   const me = await getMember(request, env);
@@ -21,7 +22,10 @@ export async function onRequestGet({ request, env }) {
   const country = (u.searchParams.get("country") || "").trim().slice(0, 60);
   if (country) { where.push(`LOWER(p.country) = LOWER(?)`); args.push(country); }
   const minTrust = parseInt(u.searchParams.get("min_trust")) || 0;
-  const offset = Math.max(0, parseInt(u.searchParams.get("offset")) || 0);
+  // Browsing is free for everyone during a Merciful free window. Outside one, free members see the first 10 profiles of a search; members see all.
+  const unlimited = env.REQUIRE_MEMBERSHIP !== "1" || freeWindow(env).active || await hasActiveMembership(env, me.email);
+  const pageSize = unlimited ? 20 : 10;
+  const offset = unlimited ? Math.max(0, parseInt(u.searchParams.get("offset")) || 0) : 0;
 
   const { results } = await env.DB.prepare(
     `SELECT * FROM (
@@ -31,8 +35,8 @@ export async function onRequestGet({ request, env }) {
                   OR (i.from_member_id = p.member_id AND i.to_member_id = ?) ORDER BY i.id DESC LIMIT 1) AS interest_status
        FROM profiles p JOIN members m ON m.id = p.member_id
        WHERE ${where.join(" AND ")}
-     ) WHERE trust_score >= ? ORDER BY trust_score DESC, updated_at DESC LIMIT 20 OFFSET ?`
-  ).bind(me.id, me.id, ...args, minTrust, offset).all();
+     ) WHERE trust_score >= ? ORDER BY trust_score DESC, updated_at DESC LIMIT ? OFFSET ?`
+  ).bind(me.id, me.id, ...args, minTrust, pageSize, offset).all();
 
-  return json({ profiles: results, next_offset: results.length === 20 ? offset + 20 : null });
+  return json({ profiles: results, next_offset: unlimited && results.length === 20 ? offset + 20 : null, limited: !unlimited });
 }

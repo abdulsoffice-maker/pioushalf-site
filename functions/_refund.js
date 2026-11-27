@@ -5,6 +5,9 @@ import { sendMail } from "./_lib.js";
 import { paypalBase, paypalToken } from "./_paypal.js";
 
 export async function applySisterDiscountForEmail(env, email, fetchFn = fetch) {
+  return { skipped: "sister discount withdrawn" };
+}
+export async function _oldApplySisterDiscountForEmail(env, email, fetchFn = fetch) {
   const m = await env.DB.prepare(
     `SELECT m.id FROM members m JOIN verifications v ON v.member_id = m.id AND v.level = 'identity' AND v.status = 'verified'
      WHERE m.email = ?1 AND m.gender = 'sister' AND m.status = 'active'`).bind(String(email).toLowerCase()).first();

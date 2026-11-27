@@ -1,24 +1,21 @@
 const STATES = ["Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Delhi","Jammu and Kashmir","Ladakh","Chandigarh","Puducherry"];
-const PLAN_NAMES = { launch: "Launch Offer (12 months)", standard: "Standard Marriage (1 month)", premium: "Premium Marriage (6 months)", plus: "Premium Marriage Plus (12 months)" };
+const PLAN_NAMES = { nikah: "PiousHalf Nikah (3 months)", barakah: "PiousHalf Barakah Nikah (6 months)", merciful: "PiousHalf Merciful Nikah (12 months)" };
 
 // ---- Prices and currency: India sees rupees, everywhere else US dollars. The visitor can switch. ----
 let plansData = null, cur = "INR";
 const money = (c, n) => (c === "INR" ? "₹" : "$") + Number(n).toLocaleString(c === "INR" ? "en-IN" : "en-US", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
-const factor = key => (plansData && plansData.sister && key !== "launch" ? 0.5 : 1);
 function renderPrices() {
   if (!plansData) return;
   for (const p of plansData.plans) {
     const t = document.querySelector(`[data-total="${p.key}"]`), m = document.querySelector(`[data-month="${p.key}"]`);
-    const f = factor(p.key), total = (cur === "INR" ? p.inr : p.usd) * f, month = (cur === "INR" ? p.inr_month : p.usd_month) * f;
+    const total = cur === "INR" ? p.inr : p.usd, month = cur === "INR" ? p.inr_month : p.usd_month;
     if (t) t.textContent = money(cur, total);
-    if (m) m.textContent = p.months === 1 ? money(cur, total) + " a month" : (p.key === "launch" ? "about " : "") + money(cur, month) + " a month" + (p.key === "launch" ? "" : " · " + money(cur, total) + " in total");
+    if (m) m.textContent = "about " + money(cur, month) + " a month";
     PLAN_NAMES[p.key] = p.name;
   }
-  const note = document.getElementById("sisterNote");
-  note.innerHTML = plansData.sister ? "Sister price applied: 50% off Standard, Premium and Premium Plus." : 'Sisters: <a href="/join.html">sign in and verify your identity</a> (free) to see 50% off prices before you pay.';
-  const L = plansData.launch, card = document.getElementById("launchCard");
-  card.hidden = !L.open;
-  document.getElementById("launchLeft").textContent = L.open ? L.remaining + " places left" + (L.ends ? " · ends " + L.ends : "") : "";
+  const L = plansData.launch, left = document.getElementById("launchLeft");
+  document.querySelectorAll("[data-plan]").forEach(b => { b.disabled = !L.open; });
+  left.textContent = L.open ? "Merciful Offer prices: " + L.remaining + " places left" + (L.ends ? " · until " + L.ends : "") : "The Merciful Offer has closed. New prices will be announced soon.";
   document.querySelectorAll(".cur").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cur === cur)));
 }
 document.querySelectorAll(".cur").forEach(b => b.addEventListener("click", () => { cur = b.dataset.cur; renderPrices(); }));
@@ -37,7 +34,7 @@ document.querySelectorAll("[data-plan]").forEach(btn => btn.addEventListener("cl
   document.getElementById("coPlan").textContent = PLAN_NAMES[selectedPlan];
   statusEl.textContent = ""; statusEl.className = "status";
   modal.hidden = false;
-  if (plansData && plansData.sister && selectedPlan !== "launch") { form.elements.email.value = plansData.sister_email; form.elements.email.readOnly = true; } else form.elements.email.readOnly = false;
+  form.elements.email.readOnly = false;
   regionSel.value = cur === "USD" ? "abroad" : "india";
   setRegion();
   form.elements.name.focus();
@@ -55,9 +52,8 @@ function setRegion() {
   document.getElementById("abroadFields").hidden = !abroad;
   for (const el of document.querySelectorAll("#indiaFields [required]")) el.disabled = abroad;
   payBtn.hidden = abroad; paypalBox.hidden = !abroad;
-  sisterBox.hidden = !!(plansData && plansData.sister && selectedPlan !== "launch") || selectedPlan === "launch";
   const pl = plansData && plansData.plans.find(x => x.key === selectedPlan);
-  document.getElementById("coPlan").textContent = PLAN_NAMES[selectedPlan] + (pl ? " · " + (abroad ? money("USD", pl.usd * factor(selectedPlan)) : money("INR", pl.inr * factor(selectedPlan))) : "");
+  document.getElementById("coPlan").textContent = PLAN_NAMES[selectedPlan] + (pl ? " · " + (abroad ? money("USD", pl.usd) : money("INR", pl.inr)) : "");
   if (abroad) preparePayPal();
 }
 regionSel.addEventListener("change", setRegion);

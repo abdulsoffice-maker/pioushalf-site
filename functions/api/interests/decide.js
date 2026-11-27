@@ -1,7 +1,7 @@
 // POST /api/interests/decide { id, decision }
 //   decision: approve | decline (guardians and the recipient), accept (recipient), withdraw (sender)
 // Flow: sender's guardian -> recipient's guardian -> recipient -> approved (Discussion Room opens in the next release).
-import { json, getMember, notifyGuardians, notifyMember, systemMessage } from "../../_lib.js";
+import { json, getMember, notifyGuardians, notifyMember, systemMessage, hasActiveMembership } from "../../_lib.js";
 
 async function isGuardianOf(env, guardianId, wardId) {
   const r = await env.DB.prepare(`SELECT 1 AS ok FROM guardians WHERE member_id = ?1 AND guardian_member_id = ?2 AND status = 'active'`).bind(wardId, guardianId).first();
@@ -30,6 +30,14 @@ export async function onRequestPost({ request, env }) {
     next = d === "accept" ? "approved" : "declined"; by = "recipient";
   } else {
     return json({ error: "That action is not available right now" }, 403);
+  }
+
+  // A Discussion Room is the paid part: it opens only if at least one of the two members has an active membership.
+  if (next === "approved" && env.REQUIRE_MEMBERSHIP === "1") {
+    const a = await env.DB.prepare(`SELECT email FROM members WHERE id = ?1`).bind(i.from_member_id).first();
+    const c = await env.DB.prepare(`SELECT email FROM members WHERE id = ?1`).bind(i.to_member_id).first();
+    if (!(a && await hasActiveMembership(env, a.email)) && !(c && await hasActiveMembership(env, c.email)))
+      return json({ error: "To open a Marriage Discussion Room, one of you needs an active PiousHalf membership. Please choose a plan, then accept again.", need_membership: true }, 402);
   }
 
   // The status check in WHERE stops two people deciding the same step at once.

@@ -10,7 +10,7 @@ export async function onRequestPost({ request, env }) {
   try { b = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
 
   const plan = PLANS[b.plan];
-  if (plan && plan.limited && !(await launchStatus(env)).open) return json({ error: "The launch offer has ended. Please choose another plan." }, 409);
+  if (plan && plan.limited && !(await launchStatus(env)).open) return json({ error: "The Merciful Offer has closed. Please check back for new prices." }, 409);
   const email = String(b.email || "").trim().toLowerCase();
   if (!plan || !b.name || !/^\S+@\S+\.\S+$/.test(email) || !b.phone || !b.state) return json({ error: "Please complete all required fields" }, 400);
   if (b.state === "Outside India") return json({ error: "Members outside India pay in US dollars with PayPal. Please choose that option." }, 400);

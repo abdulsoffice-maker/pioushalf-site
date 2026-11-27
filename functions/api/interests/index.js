@@ -1,6 +1,6 @@
 // GET  /api/interests               -> introductions I sent and the ones waiting for me.
 // POST /api/interests { to_member_id, message } -> send an interest. It then needs both guardians and the recipient to agree.
-import { json, getMember, findContactInfo, guardianVerified, hasActiveMembership, notifyGuardians } from "../../_lib.js";
+import { json, getMember, findContactInfo, guardianVerified, notifyGuardians } from "../../_lib.js";
 
 const OTHER = `p.display_name, p.age, p.city, p.country, p.profession, p.education, p.religious_commitment, p.prayer_consistency`;
 
@@ -40,7 +40,6 @@ export async function onRequestPost({ request, env }) {
   if (!me.gender || !(await env.DB.prepare(`SELECT 1 AS ok FROM profiles WHERE member_id = ?1`).bind(me.id).first()))
     return json({ error: "Please complete your profile first" }, 400);
   if (!(await guardianVerified(env, me.id))) return json({ error: "Add a guardian and wait for them to accept before sending interest" }, 403);
-  if (env.REQUIRE_MEMBERSHIP === "1" && !(await hasActiveMembership(env, me.email))) return json({ error: "An active membership is needed to send interest" }, 402);
 
   const target = await env.DB.prepare(`SELECT id, gender, status FROM members WHERE id = ?1`).bind(toId).first();
   const targetProfile = target && await env.DB.prepare(`SELECT 1 AS ok FROM profiles WHERE member_id = ?1`).bind(toId).first();
