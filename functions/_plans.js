@@ -1,7 +1,7 @@
 // The ONE place prices live. Totals are what the member pays once, GST-inclusive in India, no GST abroad.
 // inr = rupees, usd = dollars. Monthly rates are shown for comparison only.
 export const PLANS = {
-  nikah:    { months: 3,  inr: 399,  usd: 5,  name: "PiousHalf Nikah (3 months)",          limited: true },
+  nikah:    { months: 3,  inr: 599,  usd: 7,  name: "PiousHalf Nikah (3 months)",          limited: true },
   barakah:  { months: 6,  inr: 899,  usd: 10, name: "PiousHalf Barakah Nikah (6 months)",  limited: true },
   merciful: { months: 12, inr: 1399, usd: 15, name: "PiousHalf Merciful Nikah (12 months)", limited: true },
 };
