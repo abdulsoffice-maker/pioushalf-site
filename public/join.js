@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const steps = { email: $("stepEmail"), code: $("stepCode"), profile: $("stepProfile") };
+const steps = { email: $("stepEmail"), code: $("stepCode"), profile: $("stepProfile"), photos: $("stepPhotos") };
 let email = "";
 const next = (() => {
   const n = new URLSearchParams(location.search).get("next");
@@ -8,7 +8,8 @@ const next = (() => {
 
 function show(name) {
   Object.entries(steps).forEach(([k, el]) => el.hidden = k !== name);
-  $("logoutBtn").hidden = name !== "profile";
+  $("logoutBtn").hidden = name !== "profile" && name !== "photos";
+  window.scrollTo(0, 0);
 }
 function say(id, msg, cls) { const el = $(id); el.textContent = msg || ""; el.className = "status " + (cls || ""); }
 
@@ -89,56 +90,111 @@ function renderTrust(d) {
   }));
 }
 
+let QS = null, answers = {}, locked = false, me = null;
+async function loadQs() { if (!QS) QS = (await (await fetch("/api/questions")).json()); return QS; }
+
+function drawQuestions() {
+  const g = me.member.gender || $("profileForm").elements.gender.value;
+  const root = $("qs"); root.innerHTML = "";
+  const list = QS.questions.concat([{ id: "marital", q: "My marital status", o: QS.marital }]);
+  for (const q of list) {
+    const opts = q.o || (g === "sister" ? q.sister : q.brother) || [];
+    const box = document.createElement("div"); box.className = "q"; box.dataset.id = q.id;
+    box.innerHTML = `<h3></h3><div class="opts" role="group"></div>`;
+    box.querySelector("h3").textContent = q.q;
+    const holder = box.querySelector(".opts"); holder.setAttribute("aria-label", q.q);
+    if (!opts.length) holder.textContent = "Choose brother or sister above first.";
+    for (const o of opts) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.textContent = o;
+      b.setAttribute("aria-pressed", answers[q.id] === o ? "true" : "false"); b.disabled = locked;
+      b.addEventListener("click", () => { answers[q.id] = o; holder.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); });
+      holder.appendChild(b);
+    }
+    root.appendChild(box);
+  }
+  $("lockRow").hidden = locked;
+}
+
 async function loadProfile() {
   const r = await api("/api/me", "GET");
   if (!r.ok) return show("email");
-  const d = r.data;
+  const d = r.data; me = d;
   if (next) { location.href = next; return; }
+  await loadQs();
   const f = $("profileForm");
   if (d.profile) for (const [k, v] of Object.entries(d.profile)) if (f.elements[k] && v != null) f.elements[k].value = v;
   if (d.member.gender) { f.elements.gender.value = d.member.gender; f.elements.gender.disabled = true; }
+  f.elements.gender.onchange = drawQuestions;
+  try { answers = d.profile && d.profile.answers ? JSON.parse(d.profile.answers) : answers; } catch {}
+  locked = !!(d.profile && d.profile.answers_locked_at);
+  drawQuestions();
+  if (locked) { const b = f.querySelector("button[type=submit]"); b.textContent = "Continue to photos"; }
   renderTrust(d);
-  $("photoBox").hidden = !d.profile;
-  if (d.profile) showPhoto(d.member.id, !!d.profile.photo_r2_key);
-  show("profile");
+  $("photoPrivacy").value = (d.profile && d.profile.photo_privacy) || "guardian_approved";
+  if (locked && d.profile) { renderPhotos(d.photos); show("photos"); checkExpired(d.photos); } else show("profile");
 }
-function showPhoto(id, has) {
-  const img = $("myPhoto");
-  img.hidden = !has; if (has) img.src = "/api/photo/" + id + "?t=" + Date.now();
-  $("photoRemove").hidden = !has;
+
+// ---- photos ----
+const maxDate = new Date(); const minDate = new Date(); minDate.setMonth(minDate.getMonth() - 7);
+const iso = d => d.toISOString().slice(0, 10);
+function renderPhotos(p) {
+  const f = $("photoForm"); f.elements.taken_on.max = iso(maxDate); f.elements.taken_on.min = iso(minDate);
+  const grid = $("photoGrid"); grid.innerHTML = "";
+  for (const ph of p.list) {
+    const c = document.createElement("div"); c.className = "pcard" + (ph.expired ? " old" : "");
+    c.innerHTML = `<img alt="Your ${ph.kind === "full" ? "full-length" : "face"} photo"><div><b></b><button type="button" class="btn ghost-dark small">Remove</button></div>`;
+    c.querySelector("img").src = "/api/photo/" + me.member.id + "?p=" + ph.id;
+    c.querySelector("b").textContent = (ph.kind === "full" ? "Full-length" : "Face") + (ph.expired ? " · older than 7 months" : " · " + ph.taken_on);
+    c.querySelector("button").addEventListener("click", async () => { const res = await fetch("/api/photo?id=" + ph.id, { method: "DELETE" }); const x = await res.json(); me.photos = x; renderPhotos(x); });
+    grid.appendChild(c);
+  }
+  const need = [];
+  if (p.fresh < 3) need.push(`${3 - p.fresh} more recent photo${3 - p.fresh > 1 ? "s" : ""}`);
+  if (!p.full) need.push("one full-length photo");
+  $("photoCount").textContent = need.length ? `${p.fresh} of 3 to 5 recent photos added. Still needed: ${need.join(" and ")}.` : `${p.fresh} recent photos added. Your photos are complete. JazakAllah khair.`;
+  $("photoCount").className = "status " + (need.length ? "" : "ok");
+  $("photoForm").hidden = p.count >= 5;
 }
+function checkExpired(p) {
+  if (p.expired > 0 || (p.count > 0 && p.fresh < 3)) {
+    $("expText").textContent = p.expired > 0 ? `${p.expired} of your photos ${p.expired > 1 ? "are" : "is"} older than 7 months. Recent photos keep introductions honest. Please replace ${p.expired > 1 ? "them" : "it"}.` : "Please add recent photos to continue.";
+    $("expiredModal").hidden = false;
+  }
+}
+$("expGo").addEventListener("click", () => { $("expiredModal").hidden = true; show("photos"); });
+$("backPage1").addEventListener("click", () => show("profile"));
+$("photoPrivacy").addEventListener("change", async e => { await api("/api/profile", "PUT", { photo_privacy: e.target.value }); });
 $("photoForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const file = e.target.elements.file.files[0];
+  const f = e.target, file = f.elements.file.files[0];
   if (!file) return say("photoStatus", "Please choose a photo", "err");
+  if (!f.elements.taken_on.value) return say("photoStatus", "Please enter the date it was taken", "err");
   say("photoStatus", "Uploading…");
-  const fd = new FormData(); fd.append("file", file);
+  const fd = new FormData(); fd.append("file", file); fd.append("kind", f.elements.kind.value); fd.append("taken_on", f.elements.taken_on.value);
   const res = await fetch("/api/photo", { method: "POST", body: fd, credentials: "same-origin" });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) return say("photoStatus", data.error || "Upload failed. Please try again.", "err");
-  e.target.reset(); say("photoStatus", "Photo saved.", "ok"); loadProfile();
-});
-$("photoRemove").addEventListener("click", async () => {
-  await fetch("/api/photo", { method: "DELETE", credentials: "same-origin" });
-  say("photoStatus", "Photo removed.", "ok"); loadProfile();
+  f.reset(); say("photoStatus", "Photo added.", "ok"); me.photos = data; renderPhotos(data);
 });
 
 $("profileForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
-  const body = Object.fromEntries(new FormData(f));
+  if (locked) { renderPhotos(me.photos); show("photos"); return; }
+  const body = {}; for (const el of f.elements) if (el.name && el.type !== "checkbox") body[el.name] = el.value;
   if (f.elements.gender.disabled) body.gender = f.elements.gender.value;
-  body.age = Number(body.age);
+  body.age = Number(body.age); body.answers = answers;
+  if (!$("lockOk").checked) return say("profileStatus", "Please tick the box to confirm your answers are true.", "err");
   say("profileStatus", "Saving…");
   const r = await api("/api/profile", "PUT", body);
   if (!r.ok) {
     say("profileStatus", r.data.error || "Could not save", "err");
-    const bad = r.data.field && f.elements[r.data.field];
-    if (bad) bad.focus();
+    const bad = r.data.field && (f.elements[r.data.field] || document.querySelector('.q[data-id="' + r.data.field + '"]'));
+    if (bad) (bad.focus ? bad : bad.querySelector(".opt")).focus();
     return;
   }
-  say("profileStatus", "Profile saved. JazakAllah khair.", "ok");
-  loadProfile();
+  say("profileStatus", "");
+  await loadProfile();
 });
 
 $("logoutBtn").addEventListener("click", async () => { await api("/api/auth/logout", "POST"); location.href = "/goodbye.html"; });

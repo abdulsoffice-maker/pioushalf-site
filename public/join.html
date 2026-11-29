@@ -51,59 +51,68 @@
     </form>
   </section>
 
-  <!-- Step 3: profile -->
+  <!-- Page 1 of 2: about you -->
   <section id="stepProfile" class="panel wide" hidden>
-    <h1>Your profile</h1>
-    <p class="muted">Share what matters for marriage. Please do not include phone numbers, emails, links or social handles. These are shared only after both guardians approve.</p>
+    <p class="pagetag">Page 1 of 2</p>
+    <h1>About you</h1>
+    <p class="lead">Tap one answer for each question. It takes about five minutes. Please be honest: <b>your answers are locked once you save</b>, so every member can trust them.</p>
 
-    <div class="trust" id="trust" aria-live="polite"></div>
-    <p><a class="btn navybtn small" href="/dashboard.html">Guardians, introductions and browsing</a></p>
-
-    <form id="profileForm" class="form two-col" novalidate>
-      <label id="genderRow">I am a
-        <select name="gender"><option value="">Choose</option><option value="brother">Brother</option><option value="sister">Sister</option></select>
-      </label>
-      <label>Display name (first name or initials)<input name="display_name" maxlength="40" required></label>
-      <label>Age<input name="age" type="number" min="18" max="80" required></label>
-      <label>City<input name="city" maxlength="60"></label>
-      <label>Country<input name="country" maxlength="60"></label>
-      <label>Languages<input name="languages" maxlength="120" placeholder="Urdu, English, Arabic"></label>
-      <label>Profession<input name="profession" maxlength="80"></label>
-      <label>Education<input name="education" maxlength="120"></label>
-      <label>Religious commitment
-        <select name="religious_commitment"><option value="">Choose</option><option>Practising</option><option>Moderately practising</option><option>Learning</option></select>
-      </label>
-      <label>Prayer consistency
-        <select name="prayer_consistency"><option value="">Choose</option><option>Always on time</option><option>Most of the time</option><option>Working on it</option></select>
-      </label>
-      <label class="full">Islamic learning<textarea name="islamic_learning" rows="2" maxlength="400"></textarea></label>
-      <label class="full">Marriage goals<textarea name="marriage_goals" rows="3" maxlength="600"></textarea></label>
-      <label class="full">Family values<textarea name="family_values" rows="3" maxlength="600"></textarea></label>
-      <label class="full">Marriage preferences<textarea name="marriage_preferences" rows="3" maxlength="600"></textarea></label>
-      <label class="full">Lifestyle preferences<textarea name="lifestyle_preferences" rows="3" maxlength="600"></textarea></label>
-      <label class="full">About me<textarea name="about" rows="4" maxlength="800"></textarea></label>
-      <label class="full">Who can see my photos <span class="muted small">(photos are never shown to anyone else without a guardian)</span>
-        <select name="photo_privacy">
-          <option value="guardian_approved">Only after guardian approval (recommended)</option>
-          <option value="hidden">Nobody for now</option>
-        </select>
-      </label>
-      <div class="full">
-        <button class="btn gold" type="submit">Save profile</button>
-        <p class="status" id="profileStatus" role="status"></p>
+    <form id="profileForm" class="form" novalidate>
+      <div class="two-col">
+        <label id="genderRow">I am a
+          <select name="gender"><option value="">Choose</option><option value="brother">Brother</option><option value="sister">Sister</option></select>
+        </label>
+        <label>First name or initials<input name="display_name" maxlength="40" required></label>
+        <label>Age<input name="age" type="number" min="18" max="80" required inputmode="numeric"></label>
+        <label>City<input name="city" maxlength="60"></label>
+        <label>Country<input name="country" maxlength="60"></label>
+        <label>Languages<input name="languages" maxlength="120" placeholder="Urdu, English, Arabic"></label>
+        <label>Profession<input name="profession" maxlength="80"></label>
+        <label>Education<input name="education" maxlength="120"></label>
       </div>
+      <div id="qs" class="qs"></div>
+      <label class="full">About me <span class="muted small">(a few honest lines)</span><textarea name="about" rows="3" maxlength="800"></textarea></label>
+      <label class="full">My interests <span class="muted small">(what I enjoy and do with my free time)</span><textarea name="lifestyle_preferences" rows="3" maxlength="600"></textarea></label>
+      <label class="full">What I seek in a spouse<textarea name="marriage_preferences" rows="3" maxlength="600"></textarea></label>
+      <p class="muted small">Please do not write phone numbers, emails, links or social handles. They are shared only after both guardians approve.</p>
+      <label class="check" id="lockRow"><input type="checkbox" id="lockOk"> I confirm these answers are true. I understand they are locked after saving.</label>
+      <button class="btn gold big" type="submit">Save and continue</button>
+      <p class="status" id="profileStatus" role="status"></p>
     </form>
-    <div class="photo-box" id="photoBox" hidden>
-      <h3>Your profile photo</h3>
-      <p class="muted">Kept private. It is shown to the other side only after both guardians approve an introduction, and only if your photo check is verified and you chose "Only after guardian approval". JPG, PNG or WebP, up to 5 MB.</p>
-      <img id="myPhoto" class="myphoto" alt="Your profile photo" hidden>
-      <form id="photoForm" class="form" novalidate>
-        <label>Choose a photo<input type="file" name="file" accept="image/jpeg,image/png,image/webp"></label>
-        <div><button class="btn navybtn small" type="submit">Upload photo</button> <button class="btn ghost-dark small" type="button" id="photoRemove" hidden>Remove photo</button></div>
-        <p class="status" id="photoStatus" role="status"></p>
-      </form>
-    </div>
   </section>
+
+  <!-- Page 2 of 2: photos and verification -->
+  <section id="stepPhotos" class="panel wide" hidden>
+    <p class="pagetag">Page 2 of 2</p>
+    <h1>Your photos</h1>
+    <p class="lead">Add <b>3 to 5 recent photos</b>, taken in the <b>last 7 months</b>. At least one must be <b>full-length</b>. Photos stay private and are shown only after both guardians approve.</p>
+    <div id="photoGrid" class="pgrid"></div>
+    <p class="status" id="photoCount" role="status"></p>
+    <form id="photoForm" class="form" novalidate>
+      <div class="two-col">
+        <label>Photo<input type="file" name="file" accept="image/jpeg,image/png,image/webp"></label>
+        <label>Type of photo<select name="kind"><option value="face">Face / half-length</option><option value="full">Full-length</option></select></label>
+        <label>Date it was taken<input type="date" name="taken_on" required></label>
+      </div>
+      <button class="btn navybtn" type="submit">Add this photo</button>
+      <p class="status" id="photoStatus" role="status"></p>
+    </form>
+    <label class="full form"><span>Who can see my photos</span>
+      <select id="photoPrivacy"><option value="guardian_approved">Only after guardian approval (recommended)</option><option value="hidden">Nobody for now</option></select>
+    </label>
+    <hr>
+    <h2>Trust and verification</h2>
+    <div class="trust" id="trust" aria-live="polite"></div>
+    <p><button class="btn ghost-dark" type="button" id="backPage1">Back to page 1</button> <a class="btn gold big" href="/dashboard.html">Finish: guardians and introductions</a></p>
+  </section>
+
+  <div class="modal" id="expiredModal" role="dialog" aria-modal="true" aria-labelledby="expTitle" hidden>
+    <div class="modal-card">
+      <h2 id="expTitle">Please refresh your photos</h2>
+      <p id="expText">Some of your photos are older than 7 months. Recent photos keep introductions honest. Please replace them.</p>
+      <button class="btn gold big" type="button" id="expGo">Replace photos now</button>
+    </div>
+  </div>
 </main>
 
 <script src="/join.js" defer></script>

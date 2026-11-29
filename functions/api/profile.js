@@ -1,12 +1,13 @@
 // PUT /api/profile -> creates or updates the signed-in member's profile.
 // Free-text fields are checked for phone numbers, emails, links and social handles before saving.
-import { json, getMember, findContactInfo } from "../_lib.js";
+import { json, getMember, findContactInfo, audit } from "../_lib.js";
+import { checkAnswers } from "../_questions.js";
 
 const TEXT_LIMITS = {
   display_name: 40, city: 60, country: 60, languages: 120, profession: 80, education: 120,
   marriage_goals: 600, islamic_learning: 400, family_values: 600, marriage_preferences: 600, lifestyle_preferences: 600, about: 800,
 };
-const PRAYER = ["Always on time", "Most of the time", "Working on it"];
+const PRAYER = ["Always on time", "Most of the time", "Working on it", "On time, every day", "Most days on time", "Still building the habit"];
 const COMMITMENT = ["Practising", "Moderately practising", "Learning"];
 const PHOTO = ["hidden", "guardian_approved"]; // the old "members" option was removed: photos are only ever shown after guardian approval
 
@@ -17,9 +18,10 @@ export async function onRequestPut({ request, env }) {
   let b;
   try { b = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
 
+  const old = (await env.DB.prepare(`SELECT * FROM profiles WHERE member_id = ?1`).bind(member.id).first()) || {};
   const out = {};
   for (const [field, max] of Object.entries(TEXT_LIMITS)) {
-    const v = String(b[field] ?? "").trim();
+    const v = String(b[field] === undefined ? (old[field] ?? "") : b[field]).trim();
     if (v.length > max) return json({ error: `${field.replace(/_/g, " ")} is too long (maximum ${max} characters)`, field }, 422);
     const hit = findContactInfo(v);
     if (hit) {
@@ -31,12 +33,31 @@ export async function onRequestPut({ request, env }) {
   }
   if (!out.display_name || out.display_name.length < 2) return json({ error: "Please add a display name (first name or initials)", field: "display_name" }, 422);
 
-  const age = Number(b.age);
+  const age = Number(b.age === undefined ? old.age : b.age);
   if (!Number.isInteger(age) || age < 18 || age > 80) return json({ error: "Age must be between 18 and 80", field: "age" }, 422);
+  if (b.prayer_consistency === undefined) b.prayer_consistency = old.prayer_consistency;
+  if (b.religious_commitment === undefined) b.religious_commitment = old.religious_commitment;
+  if (b.photo_privacy === undefined) b.photo_privacy = old.photo_privacy;
   if (b.prayer_consistency && !PRAYER.includes(b.prayer_consistency)) return json({ error: "Choose a prayer option", field: "prayer_consistency" }, 422);
   if (b.religious_commitment && !COMMITMENT.includes(b.religious_commitment)) return json({ error: "Choose a commitment option", field: "religious_commitment" }, 422);
   const photo = (b.photo_privacy === "members" ? "guardian_approved" : b.photo_privacy) || "guardian_approved";
   if (!PHOTO.includes(photo)) return json({ error: "Choose a photo privacy option", field: "photo_privacy" }, 422);
+
+  // The character answers are self-declared and locked at the first save, so nobody can reshape them to suit a match.
+  let out_prayer = null;
+  let answersJson = old.answers || null, lockedAt = old.answers_locked_at || null;
+  if (b.answers !== undefined) {
+    const g = member.gender || b.gender;
+    const chk = checkAnswers(b.answers, g);
+    if (chk.error) return json({ error: chk.error, field: chk.field }, 422);
+    const next = JSON.stringify(chk.clean);
+    if (lockedAt && next !== old.answers) {
+      await audit(env, `member:${member.id}`, "answers_change_refused", "locked answers");
+      return json({ error: "Your answers are locked so every member can trust them. If one is wrong, write to peace@pioushalf.com and our team will review it.", field: "answers", locked: true }, 409);
+    }
+    if (!lockedAt) { answersJson = next; lockedAt = new Date().toISOString(); await audit(env, `member:${member.id}`, "answers_locked", "questionnaire saved"); }
+    out_prayer = chk.clean.prayer;
+  }
 
   // Gender is chosen once and then fixed, so Discussion Rooms can always pair a brother, a sister and a guardian.
   if (!member.gender) {
@@ -47,15 +68,15 @@ export async function onRequestPut({ request, env }) {
   await env.DB.prepare(
     `INSERT INTO profiles (member_id, display_name, age, city, country, languages, profession, education, marriage_goals,
         religious_commitment, prayer_consistency, islamic_learning, family_values, marriage_preferences, lifestyle_preferences,
-        about, photo_privacy, updated_at)
-     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,datetime('now'))
+        about, photo_privacy, answers, answers_locked_at, updated_at)
+     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,datetime('now'))
      ON CONFLICT(member_id) DO UPDATE SET display_name=?2, age=?3, city=?4, country=?5, languages=?6, profession=?7, education=?8,
         marriage_goals=?9, religious_commitment=?10, prayer_consistency=?11, islamic_learning=?12, family_values=?13,
-        marriage_preferences=?14, lifestyle_preferences=?15, about=?16, photo_privacy=?17, updated_at=datetime('now')`
+        marriage_preferences=?14, lifestyle_preferences=?15, about=?16, photo_privacy=?17, answers=?18, answers_locked_at=?19, updated_at=datetime('now')`
   ).bind(
     member.id, out.display_name, age, out.city, out.country, out.languages, out.profession, out.education, out.marriage_goals,
-    b.religious_commitment || null, b.prayer_consistency || null, out.islamic_learning, out.family_values, out.marriage_preferences,
-    out.lifestyle_preferences, out.about, photo
+    b.religious_commitment || null, (out_prayer || b.prayer_consistency) || null, out.islamic_learning, out.family_values, out.marriage_preferences,
+    out.lifestyle_preferences, out.about, photo, answersJson, lockedAt
   ).run();
 
   return json({ ok: true });

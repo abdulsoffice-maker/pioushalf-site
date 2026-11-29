@@ -101,8 +101,20 @@ CREATE TABLE IF NOT EXISTS profiles (
   about TEXT,
   photo_privacy TEXT NOT NULL DEFAULT 'guardian_approved', -- hidden | guardian_approved | members
   photo_r2_key TEXT,
+  answers TEXT,            -- JSON of the character questionnaire, locked once saved
+  answers_locked_at TEXT,
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS photos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  member_id INTEGER NOT NULL REFERENCES members(id),
+  r2_key TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'face',   -- face | full
+  taken_on TEXT NOT NULL,              -- date the member says it was taken (YYYY-MM-DD)
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS photos_member ON photos(member_id);
 
 CREATE TABLE IF NOT EXISTS verifications (
   member_id INTEGER NOT NULL REFERENCES members(id),

@@ -1,7 +1,9 @@
-// POST   /api/photo (multipart: file) -> saves the member's profile photo in private storage.
-// DELETE /api/photo                   -> removes it.
+// GET    /api/photo                              -> the member's own photo list and whether it is complete.
+// POST   /api/photo (multipart: file, kind, taken_on) -> adds a photo (3 to 5, taken in the last 7 months, one full-length).
+// DELETE /api/photo?id=<photo id>                -> removes one.
 // The photo is never public. See [id].js for who may view it.
 import { json, getMember, randomHex, audit } from "../../_lib.js";
+import { MAX_PHOTOS, cutoff, photoSummary } from "../../_photos.js";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 function sniff(b) {
@@ -11,10 +13,21 @@ function sniff(b) {
   return null;
 }
 
+export async function onRequestGet({ request, env }) {
+  const me = await getMember(request, env);
+  if (!me) return json({ error: "Not signed in" }, 401);
+  return json(await photoSummary(env, me.id));
+}
+
+async function syncPrimary(env, memberId) {
+  const first = await env.DB.prepare(`SELECT r2_key FROM photos WHERE member_id = ?1 ORDER BY (kind = 'face') DESC, id LIMIT 1`).bind(memberId).first();
+  await env.DB.prepare(`UPDATE profiles SET photo_r2_key = ?1 WHERE member_id = ?2`).bind(first ? first.r2_key : null, memberId).run();
+}
+
 export async function onRequestPost({ request, env }) {
   const me = await getMember(request, env);
   if (!me) return json({ error: "Not signed in" }, 401);
-  const prof = await env.DB.prepare(`SELECT photo_r2_key FROM profiles WHERE member_id = ?1`).bind(me.id).first();
+  const prof = await env.DB.prepare(`SELECT 1 AS ok FROM profiles WHERE member_id = ?1`).bind(me.id).first();
   if (!prof) return json({ error: "Please save your profile first" }, 400);
   if (Number(request.headers.get("content-length") || 0) > MAX_BYTES + 100000) return json({ error: "That photo is too large. Please keep it under 5 MB." }, 413);
   let form;
@@ -22,28 +35,37 @@ export async function onRequestPost({ request, env }) {
   const file = form.get("file");
   if (!file || typeof file === "string" || !file.size) return json({ error: "Please choose a photo", field: "file" }, 422);
   if (file.size > MAX_BYTES) return json({ error: "That photo is too large. Please keep it under 5 MB.", field: "file" }, 413);
+  const kind = form.get("kind") === "full" ? "full" : "face";
+  const takenOn = String(form.get("taken_on") || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(takenOn) || isNaN(Date.parse(takenOn))) return json({ error: "Please tell us the date this photo was taken", field: "taken_on" }, 422);
+  if (takenOn > new Date().toISOString().slice(0, 10)) return json({ error: "The date cannot be in the future", field: "taken_on" }, 422);
+  if (takenOn < cutoff()) return json({ error: "Photos must be taken within the last 7 months. Please choose a recent one.", field: "taken_on" }, 422);
+  const have = await env.DB.prepare(`SELECT COUNT(*) AS c FROM photos WHERE member_id = ?1`).bind(me.id).first();
+  if (have.c >= MAX_PHOTOS) return json({ error: "You already have 5 photos. Remove one to add another.", field: "file" }, 422);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniff(bytes);
   if (!type) return json({ error: "Please upload a JPG, PNG or WebP photo", field: "file" }, 422);
 
   const today = await env.DB.prepare(`SELECT COUNT(*) AS c FROM audit_log WHERE actor = ?1 AND action = 'photo_upload' AND created_at > datetime('now','-1 day')`).bind(`member:${me.id}`).first();
-  if (today.c >= 6) return json({ error: "You have uploaded several times today. Please try again tomorrow." }, 429);
+  if (today.c >= 12) return json({ error: "You have uploaded several times today. Please try again tomorrow." }, 429);
 
   const key = `photos/${me.id}/${randomHex(8)}`;
   await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
-  await env.DB.prepare(`UPDATE profiles SET photo_r2_key = ?1, updated_at = datetime('now') WHERE member_id = ?2`).bind(key, me.id).run();
-  if (prof.photo_r2_key) await env.BUCKET.delete(prof.photo_r2_key);
-  await audit(env, `member:${me.id}`, "photo_upload", "profile photo");
-  return json({ ok: true });
+  await env.DB.prepare(`INSERT INTO photos (member_id, r2_key, kind, taken_on) VALUES (?1,?2,?3,?4)`).bind(me.id, key, kind, takenOn).run();
+  await syncPrimary(env, me.id);
+  await audit(env, `member:${me.id}`, "photo_upload", `${kind} photo taken ${takenOn}`);
+  return json({ ok: true, ...(await photoSummary(env, me.id)) });
 }
 
 export async function onRequestDelete({ request, env }) {
   const me = await getMember(request, env);
   if (!me) return json({ error: "Not signed in" }, 401);
-  const prof = await env.DB.prepare(`SELECT photo_r2_key FROM profiles WHERE member_id = ?1`).bind(me.id).first();
-  if (prof && prof.photo_r2_key) {
-    await env.BUCKET.delete(prof.photo_r2_key);
-    await env.DB.prepare(`UPDATE profiles SET photo_r2_key = NULL WHERE member_id = ?1`).bind(me.id).run();
+  const id = Number(new URL(request.url).searchParams.get("id"));
+  const row = Number.isInteger(id) ? await env.DB.prepare(`SELECT r2_key FROM photos WHERE id = ?1 AND member_id = ?2`).bind(id, me.id).first() : null;
+  if (row) {
+    await env.BUCKET.delete(row.r2_key);
+    await env.DB.prepare(`DELETE FROM photos WHERE id = ?1`).bind(id).run();
+    await syncPrimary(env, me.id);
   }
-  return json({ ok: true });
+  return json({ ok: true, ...(await photoSummary(env, me.id)) });
 }

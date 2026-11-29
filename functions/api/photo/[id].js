@@ -2,6 +2,7 @@
 //   the member, their active guardians, admins, or the other side of an introduction both guardians have approved
 //   (and only if the member chose "after guardian approval" and their photo check is verified).
 import { getMember, isAdmin } from "../../_lib.js";
+import { isExpired } from "../../_photos.js";
 
 const deny = () => new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } });
 
@@ -24,7 +25,15 @@ export async function onRequestGet({ request, env, params }) {
   }
   if (!ok) return deny();
 
-  const obj = await env.BUCKET.get(prof.photo_r2_key);
+  let key = prof.photo_r2_key;
+  const pid = Number(new URL(request.url).searchParams.get("p"));
+  if (Number.isInteger(pid) && pid > 0) {
+    const ph = await env.DB.prepare(`SELECT r2_key, taken_on FROM photos WHERE id = ?1 AND member_id = ?2`).bind(pid, id).first();
+    if (!ph) return deny();
+    if (me.id !== id && !isAdmin(me, env) && isExpired(ph.taken_on)) return deny(); // others never see an out-of-date photo
+    key = ph.r2_key;
+  }
+  const obj = await env.BUCKET.get(key);
   if (!obj) return deny();
   return new Response(obj.body, { headers: { "content-type": obj.httpMetadata?.contentType || "image/jpeg", "cache-control": "private, no-store", "x-content-type-options": "nosniff" } });
 }

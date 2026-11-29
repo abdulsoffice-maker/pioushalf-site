@@ -44,6 +44,17 @@ async function refreshMe() {
   me = r.data;
   renderGuardians();
   renderChecklist();
+  photoNudge();
+}
+
+function photoNudge() {
+  const p = me.photos; if (!p || !me.profile || document.getElementById("photoNudge")) return;
+  if (p.expired > 0 || p.fresh < 3 || !p.full) {
+    const d = document.createElement("div"); d.className = "modal"; d.id = "photoNudge"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
+    d.innerHTML = '<div class="modal-card"><h2>Please refresh your photos</h2><p></p><a class="btn gold big" href="/join.html">Update photos now</a></div>';
+    d.querySelector("p").textContent = p.expired > 0 ? "Some of your photos are older than 7 months. Please replace them so introductions stay honest." : "Please add 3 to 5 recent photos, including one full-length, to continue.";
+    document.body.appendChild(d);
+  }
 }
 
 $("inviteForm").elements.relationship.addEventListener("change", e => {

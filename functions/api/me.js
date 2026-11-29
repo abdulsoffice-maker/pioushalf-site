@@ -1,4 +1,5 @@
 // GET /api/me -> the signed-in member, their profile, verification levels and trust score.
+import { photoSummary } from "../_photos.js";
 import { smsEnabled } from "../_sms.js";
 import { json, getMember, trustScore, LEVELS, TRUST_POINTS, isAdmin } from "../_lib.js";
 
@@ -19,6 +20,7 @@ export async function onRequestGet({ request, env }) {
     is_admin: isAdmin(member, env),
     member: { id: member.id, email: member.email, gender: member.gender, role: member.role },
     profile: profile || null,
+    photos: await photoSummary(env, member.id),
     verification: LEVELS.map(level => ({ level, status: byLevel[level] || "not_started", points: TRUST_POINTS[level] })),
     trust_score: trustScore(results),
     sms: smsEnabled(env),
