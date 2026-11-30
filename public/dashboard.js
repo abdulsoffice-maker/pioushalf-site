@@ -28,7 +28,7 @@ function renderChecklist() {
     step("Guardian accepts", "They have 7 days to accept your invitation.", gActive ? "done" : g.length ? "wait" : "todo", "#gTitle", "See invitation"),
     step("Verify your identity", me.member.gender === "sister" ? "Free. Upload an ID. It is deleted once checked." : "Upload an ID. It is deleted once we decide.", idv === "verified" ? "done" : idv === "pending" ? "wait" : "todo", "/join.html#trust", "Upload ID"),
     step("Verify your photo", "A selfie check that you are the person on the profile.", pv === "verified" ? "done" : pv === "pending" ? "wait" : "todo", "/join.html#trust", "Upload photo"),
-    step("Choose a membership", "Pick a plan when you are ready to send interest.", "todo", "/#plans", "See plans"),
+    step("Choose a membership", "Pick a plan when you are ready to send interest.", "todo", "/plans.html", "See plans"),
   ];
   const done = items.filter(i => i.state === "done").length, pct = Math.round(done / items.length * 100);
   $("clBar").setAttribute("aria-valuenow", pct); $("clBar").firstElementChild.style.width = pct + "%";

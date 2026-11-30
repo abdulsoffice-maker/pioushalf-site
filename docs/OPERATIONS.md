@@ -22,7 +22,7 @@
 - Keep domains on auto-renew with registrar lock and two-step sign-in. Reserve matching social handles.
 
 ## Prices, Launch Offer and sister discount (current)
-- Prices live only in `functions/_plans.js`: Nikah 3 months ₹599 / $7; Barakah Nikah 6 months ₹899 / $10; Merciful Nikah 12 months ₹1,399 / $15. First 1,000 members, offer to Muharram (LAUNCH_ENDS). Free windows are set in `FREE_WINDOWS` in wrangler.toml.
+- Prices live only in `functions/_plans.js`: Nikah 3 months ₹599 / $7; Barakah Nikah 6 months ₹899 / $10; Merciful Nikah 12 months ₹1,299 / $15. First 1,000 members, offer to Muharram (LAUNCH_ENDS). Free windows are set in `FREE_WINDOWS` in wrangler.toml.
 - Launch Offer closes at `LAUNCH_CAP` paid members (1000) or on `LAUNCH_ENDS` (2027-03-31), both in wrangler.toml. It is not combined with the sister discount.
 - Currency follows the visitor's country (India = ₹ + Razorpay, elsewhere = $ + PayPal); visitors can switch.
 - Sister discount, preferred route (verify first, pay half): a sister signs in, uploads her ID, you approve it, and when she is signed in and pays with her own account email every plan except the Launch Offer is 50% off at checkout (INR and USD). No refund and no credit note are needed; the invoice is for the half price.

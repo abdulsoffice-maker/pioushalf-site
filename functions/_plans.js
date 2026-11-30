@@ -3,7 +3,7 @@
 export const PLANS = {
   nikah:    { months: 3,  inr: 599,  usd: 7,  name: "PiousHalf Nikah (3 months)",          limited: true },
   barakah:  { months: 6,  inr: 899,  usd: 10, name: "PiousHalf Barakah Nikah (6 months)",  limited: true },
-  merciful: { months: 12, inr: 1399, usd: 15, name: "PiousHalf Merciful Nikah (12 months)", limited: true },
+  merciful: { months: 12, inr: 1299, usd: 15, name: "PiousHalf Merciful Nikah (12 months)", limited: true },
 };
 // Names for orders saved under earlier price lists (so old invoices and the admin list still read correctly).
 const LEGACY = { founding: "Founding Member (old)", launch: "Launch Offer (12 months, old)", standard: "Standard Marriage (1 month, old)", premium: "Premium Marriage (6 months, old)", plus: "Premium Marriage Plus (12 months, old)" };
