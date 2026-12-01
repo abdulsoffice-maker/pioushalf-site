@@ -46,7 +46,7 @@ $("codeForm").addEventListener("submit", async e => {
 const LEVEL_NAMES = { email: "Email", mobile: "Mobile", identity: "Identity", photo: "Photo", guardian: "Guardian" };
 
 function renderTrust(d) {
-  const badges = d.verification.map(v =>
+  const badges = d.verification.filter(v => v.level !== "mobile" || v.status === "verified").map(v =>
     `<li class="${v.status === "verified" ? "on" : ""}">${LEVEL_NAMES[v.level]}${v.status === "verified" ? " verified" : v.status === "pending" && (v.level === "identity" || v.level === "photo") ? " (under review)" : ""}</li>`).join("");
   const st = lv => (d.verification.find(v => v.level === lv) || {}).status;
   const up = (lv, label, hint, accept) => st(lv) === "verified" ? "" :
@@ -59,7 +59,7 @@ function renderTrust(d) {
       <button class="btn navybtn small" type="submit" id="smsSend">Send code</button>
       <label id="smsCodeRow" hidden>Code from SMS<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label>
       <button class="btn gold small" type="button" id="smsCheck" hidden>Verify mobile</button><p class="status" id="smsStatus" role="status"></p></form>`
-      : `<p class="muted small">Mobile verification opens soon.</p>`}
+      : ""}
     ${up("identity", "Identity document", "Aadhaar, passport, driving licence or voter ID (JPG, PNG, WebP or PDF, up to 5 MB).", "image/jpeg,image/png,image/webp,application/pdf")}
     ${st("photo") === "verified" ? "" : st("photo") === "pending" ? `<p class="muted"><b>Photo check:</b> our team is reviewing the photos you uploaded.</p>` : d.photos && d.photos.ok ? `<div><p class="muted small">Photo check: we review the photos you already added. No separate selfie is needed.</p><button class="btn navybtn small" type="button" id="photoReview">Submit my photos for verification</button><p class="status" id="photoReviewStatus" role="status"></p></div>` : `<p class="muted small">Photo check: add 3 to 5 recent photos above (one full-length), then submit them for verification here.</p>`}
   `;
