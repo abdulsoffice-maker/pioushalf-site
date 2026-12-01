@@ -26,6 +26,7 @@ export async function onRequestPost({ request, env }) {
   ).bind(email).run();
   const member = await env.DB.prepare(`SELECT id, status FROM members WHERE email = ?1`).bind(email).first();
   if (member.status !== "active") return json({ error: "This account is not active. Contact support." }, 403);
+  await env.DB.prepare(`UPDATE members SET last_login_at = datetime('now'), inactive_warned_at = NULL, inactive_at = NULL WHERE id = ?1`).bind(member.id).run();
 
   await env.DB.prepare(
     `INSERT INTO verifications (member_id, level, status, reviewed_by, reviewed_at) VALUES (?1, 'email', 'verified', 'system', datetime('now'))

@@ -12,7 +12,7 @@ export async function onRequestGet({ request, env }) {
 
   const u = new URL(request.url);
   const want = me.gender === "brother" ? "sister" : "brother";
-  const where = [`m.gender = ?`, `m.status = 'active'`, `p.member_id != ?`,
+  const where = [`m.gender = ?`, `m.status = 'active'`, `m.inactive_at IS NULL`, `p.member_id != ?`,
     `EXISTS (SELECT 1 FROM verifications gv WHERE gv.member_id = p.member_id AND gv.level = 'guardian' AND gv.status = 'verified')`];
   const args = [want, me.id];
 

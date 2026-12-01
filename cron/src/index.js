@@ -24,6 +24,22 @@ export async function reconcile(env, fetchFn = fetch) {
   return { checked: results.length, confirmed };
 }
 
+// A profile with no sign-in for 6 months gets a reminder; with still none a month later (7 months) it is hidden until the member signs in again.
+export async function inactivity(env) {
+  const stale = `m.role = 'member' AND m.status = 'active' AND COALESCE(m.last_login_at, m.created_at) < datetime('now','-6 months')`;
+  const { results: warn } = await env.DB.prepare(`SELECT m.id, m.email FROM members m WHERE ${stale} AND m.inactive_warned_at IS NULL AND m.inactive_at IS NULL LIMIT 200`).all();
+  for (const m of warn) {
+    await sendMail(env, { to: m.email, subject: "Your PiousHalf profile will be hidden soon", text: "Assalamu alaikum,\n\nYou have not signed in to PiousHalf for six months. To keep every profile active and genuine, we will hide your profile in 30 days unless you sign in.\n\nSign in any time at https://pioushalf.com/join.html to keep it visible. Nothing is deleted, and signing in later brings it back.\n\nPiousHalf by Salaamify™ Group\npeace@pioushalf.com" });
+    await env.DB.prepare(`UPDATE members SET inactive_warned_at = datetime('now') WHERE id = ?1`).bind(m.id).run();
+  }
+  const { results: hide } = await env.DB.prepare(`SELECT m.id, m.email FROM members m WHERE ${stale} AND m.inactive_warned_at < datetime('now','-30 days') AND m.inactive_at IS NULL LIMIT 200`).all();
+  for (const m of hide) {
+    await env.DB.prepare(`UPDATE members SET inactive_at = datetime('now') WHERE id = ?1`).bind(m.id).run();
+    await sendMail(env, { to: m.email, subject: "Your PiousHalf profile is now inactive", text: "Assalamu alaikum,\n\nBecause you have not signed in for seven months, your profile is now hidden from browsing. Your information is safe and nothing was deleted.\n\nSign in at https://pioushalf.com/join.html to make it active again.\n\nPiousHalf by Salaamify™ Group\npeace@pioushalf.com" });
+  }
+  return { warned: warn.length, hidden: hide.length };
+}
+
 export async function cleanup(env) {
   await env.DB.prepare(`DELETE FROM login_codes WHERE created_at < datetime('now','-1 day')`).run();
   await env.DB.prepare(`DELETE FROM rate_hits WHERE created_at < datetime('now','-1 day')`).run();
@@ -65,6 +81,7 @@ export default {
     if (event.cron === "*/30 * * * *") await reconcile(env);
     else {
       await cleanup(env);
+      try { await inactivity(env); } catch (err) { try { await env.DB.prepare(`INSERT INTO error_log (method, path, status, message) VALUES ('CRON', 'inactivity', 500, ?1)`).bind(String((err && err.message) || err).slice(0, 300)).run(); } catch {} }
       try { await backup(env); } catch (err) {
         try { await env.DB.prepare(`INSERT INTO error_log (method, path, status, message) VALUES ('CRON', 'backup', 500, ?1)`).bind(String((err && err.message) || err).slice(0, 300)).run(); } catch {}
       }
