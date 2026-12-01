@@ -27,7 +27,7 @@ function renderChecklist() {
     step("Add a guardian", "A wali or parent approves every introduction.", g.length ? "done" : "todo", "#gTitle", "Add guardian"),
     step("Guardian accepts", "They have 7 days to accept your invitation.", gActive ? "done" : g.length ? "wait" : "todo", "#gTitle", "See invitation"),
     step("Verify your identity", me.member.gender === "sister" ? "Free. Upload an ID. It is deleted once checked." : "Upload an ID. It is deleted once we decide.", idv === "verified" ? "done" : idv === "pending" ? "wait" : "todo", "/join.html#trust", "Upload ID"),
-    step("Verify your photo", "A selfie check that you are the person on the profile.", pv === "verified" ? "done" : pv === "pending" ? "wait" : "todo", "/join.html#trust", "Upload photo"),
+    step("Verify your photos", "We check the photos you uploaded are genuine and recent.", pv === "verified" ? "done" : pv === "pending" ? "wait" : "todo", "/join.html#trust", "Submit photos"),
     step("Choose a membership", "Pick a plan when you are ready to send interest.", "todo", "/plans.html", "See plans"),
   ];
   const done = items.filter(i => i.state === "done").length, pct = Math.round(done / items.length * 100);
@@ -57,12 +57,6 @@ function photoNudge() {
   }
 }
 
-$("inviteForm").elements.relationship.addEventListener("change", e => {
-  const other = e.target.value === "Other";
-  $("otherRow").hidden = !other;
-  $("otherRow").querySelector("input").required = other;
-  if (other) $("otherRow").querySelector("input").focus();
-});
 
 $("inviteForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -70,7 +64,6 @@ $("inviteForm").addEventListener("submit", async e => {
   const r = await api("/api/guardian/invite", "POST", Object.fromEntries(new FormData(e.target)));
   if (!r.ok) return say("inviteStatus", r.data.error || "Could not send the invitation", "err");
   e.target.reset();
-  $("otherRow").hidden = true;
   say("inviteStatus", "Invitation sent. Your guardian has 7 days to accept.", "ok");
   refreshMe();
 });
@@ -183,7 +176,8 @@ $("logoutBtn").addEventListener("click", signOut);
   if (!r.ok) return goSignIn();
   me = r.data;
   if (!me.profile || !me.member.gender) { location.href = "/join.html"; return; }
-  $("hello").textContent = `Assalamu alaikum, ${me.profile.display_name}`;
+  $("hello").textContent = `Assalamu'alaykum, ${me.profile.display_name}`;
+  if (!$("greetLine")) { const g = document.createElement("p"); g.id = "greetLine"; g.className = "greet"; g.textContent = "May Allah make your search easy and bless you with your righteous half."; $("hello").after(g); }
   if (me.is_admin) { const a = document.createElement("a"); a.href = "/admin.html"; a.textContent = "Admin"; document.querySelector(".nav nav").appendChild(a); }
   renderGuardians();
   renderChecklist();

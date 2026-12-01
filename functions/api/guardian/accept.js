@@ -1,6 +1,6 @@
 // POST /api/guardian/accept { token } -> the signed-in guardian accepts an invitation.
 // The guardian must sign in with the same email address the invitation was sent to.
-import { json, getMember, sha256Hex } from "../../_lib.js";
+import { json, getMember, sha256Hex, notifyMember } from "../../_lib.js";
 
 export async function onRequestPost({ request, env }) {
   const me = await getMember(request, env);
@@ -10,6 +10,7 @@ export async function onRequestPost({ request, env }) {
   try { b = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
   if (!/^[a-f0-9]{64}$/.test(String(b.token || ""))) return json({ error: "This invitation link is not valid" }, 400);
 
+  if (b.confirm !== true) return json({ error: "Please confirm that you are this person's guardian and will take part", field: "confirm" }, 422);
   const g = await env.DB.prepare(
     `SELECT * FROM guardians WHERE token_hash = ?1 AND status = 'invited' AND invited_at > datetime('now','-7 days')`
   ).bind(await sha256Hex(b.token)).first();
@@ -27,5 +28,7 @@ export async function onRequestPost({ request, env }) {
   await env.DB.prepare(`INSERT INTO audit_log (actor, action, detail) VALUES (?1, 'guardian_accepted', ?2)`)
     .bind(`member:${me.id}`, `ward ${g.member_id}`).run();
 
-  return json({ ok: true });
+  const w = await env.DB.prepare(`SELECT display_name FROM profiles WHERE member_id = ?1`).bind(g.member_id).first();
+  await notifyMember(env, g.member_id, "Your guardian accepted", `${g.name} accepted your invitation and is now your guardian. You can now send introductions.`);
+  return json({ ok: true, ward: (w && w.display_name) || "your family member", relationship: g.relationship });
 }

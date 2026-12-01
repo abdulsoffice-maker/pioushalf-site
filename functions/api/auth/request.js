@@ -29,8 +29,9 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify({
         from: env.MAIL_FROM || "PiousHalf <peace@pioushalf.com>",
         to: [email],
-        subject: `Your PiousHalf code: ${code}`,
-        text: `Assalamu alaikum,\n\nYour PiousHalf sign-in code is ${code}. It works for 10 minutes.\n\nIf you did not ask for this, you can ignore this email.\n\nPiousHalf, A Gift of Peace`,
+        subject: `OTP Verification for PiousHalf: ${code}`,
+        text: `Assalamu alaikum,\n\nYour One Time Password (OTP) for PiousHalf sign-in is ${code}. Please note this password will expire in 10 minutes.\n\nIf you did not ask for this, you can ignore this email.\n\nPiousHalf, A Gift of Peace`,
+        html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:auto;padding:24px;color:#0D1B2A"><p>Assalamu alaikum,</p><p>Your One Time Password (OTP) for PiousHalf sign-in:</p><p style="margin:20px 0"><span style="display:inline-block;background:#f3efe2;border:2px solid #D4AF37;border-radius:12px;padding:14px 22px;font-size:34px;font-weight:700;letter-spacing:10px;font-family:Consolas,Menlo,monospace;user-select:all">${code}</span></p><p>Tap or double-click the number to copy it. This password will expire in 10 minutes.</p><p style="color:#555;font-size:13px">If you did not ask for this, you can ignore this email.</p><p>PiousHalf, A Gift of Peace</p></div>`,
       }),
     });
     if (!r.ok) return json({ error: "We could not send the email. Please try again shortly." }, 502);

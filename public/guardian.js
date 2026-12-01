@@ -5,10 +5,14 @@ function line(p) { return [p.city, p.country].filter(Boolean).join(", ") + (p.pr
 async function loadWards() {
   const r = await api("/api/guardian/wards");
   if (!r.ok) return goSignIn();
-  const { wards, pending } = r.data;
+  const { wards, pending, progress = [] } = r.data;
+  const lab = { awaiting_recipient_guardian: "Waiting for the other family's guardian", awaiting_recipient: "Waiting for the other person's reply", approved: "Approved by everyone. A Discussion Room needs a plan from one of the two members, so you may advise them to choose one." };
+  $("progressList").innerHTML = progress.length
+    ? progress.map(p => `<li class="stack"><span><b>${esc(p.ward_name)}</b> and <b>${esc(p.other_name)}</b><br><span class="muted">${esc(lab[p.status] || p.status)}</span></span></li>`).join("")
+    : `<li class="muted">Nothing in progress yet.</li>`;
 
   $("wardList").innerHTML = wards.length
-    ? wards.map(w => `<li><span><b>${esc(w.display_name || "Member")}</b> <span class="muted">(you are their ${esc(String(w.relationship || "guardian").toLowerCase())})</span></span></li>`).join("")
+    ? wards.map(w => `<li><span><b>${esc(w.display_name || "Member")}</b> <span class="muted"><br><span class="pill ok">You are their guardian${w.accepted_at ? " since " + esc(String(w.accepted_at).slice(0, 10)) : ""}</span></span></li>`).join("")
     : `<li class="muted">You are not looking after anyone yet.</li>`;
 
   $("pendingList").innerHTML = pending.length
@@ -47,10 +51,14 @@ $("pendingList").addEventListener("click", async e => {
 
 $("acceptBtn").addEventListener("click", async () => {
   say("acceptStatus", "Accepting…");
-  const r = await api("/api/guardian/accept", "POST", { token });
+  if (!$("confirmRel").checked) return say("acceptStatus", "Please tick the box to confirm.", "err");
+  const r = await api("/api/guardian/accept", "POST", { token, confirm: true });
   if (!r.ok) return say("acceptStatus", r.data.error || "Could not accept", "err");
   history.replaceState(null, "", "/guardian.html");
   $("acceptPanel").hidden = true;
+  $("doneTitle").textContent = `JazakAllah khair. You are now ${r.data.ward}'s guardian.`;
+  $("doneText").textContent = "We have told them. Their introductions will now come to you for approval, and you will be emailed each time. Nothing happens without your approval.";
+  $("doneBanner").hidden = false; window.scrollTo(0, 0);
   loadWards();
 });
 

@@ -20,6 +20,13 @@ export async function onRequestGet({ request, env }) {
 }
 
 async function syncPrimary(env, memberId) {
+  // Changing photos after a check means the new set must be checked again.
+  const sum = await photoSummary(env, memberId);
+  const pv = await env.DB.prepare(`SELECT status FROM verifications WHERE member_id = ?1 AND level = 'photo'`).bind(memberId).first();
+  if (pv && (pv.status === "verified" || pv.status === "pending")) {
+    if (sum.ok) await env.DB.prepare(`UPDATE verifications SET status = 'pending', evidence_r2_key = 'gallery', reviewed_by = NULL, reviewed_at = NULL, created_at = datetime('now') WHERE member_id = ?1 AND level = 'photo'`).bind(memberId).run();
+    else await env.DB.prepare(`DELETE FROM verifications WHERE member_id = ?1 AND level = 'photo'`).bind(memberId).run();
+  }
   const first = await env.DB.prepare(`SELECT r2_key FROM photos WHERE member_id = ?1 ORDER BY (kind = 'face') DESC, id LIMIT 1`).bind(memberId).first();
   await env.DB.prepare(`UPDATE profiles SET photo_r2_key = ?1 WHERE member_id = ?2`).bind(first ? first.r2_key : null, memberId).run();
 }

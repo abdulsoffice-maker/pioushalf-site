@@ -8,7 +8,7 @@ export async function onRequestGet({ request, env }) {
   if (!me) return json({ error: "Not signed in" }, 401);
 
   const { results: wards } = await env.DB.prepare(
-    `SELECT g.member_id AS id, p.display_name, g.relationship FROM guardians g
+    `SELECT g.member_id AS id, p.display_name, g.relationship, g.accepted_at FROM guardians g
      LEFT JOIN profiles p ON p.member_id = g.member_id
      WHERE g.guardian_member_id = ?1 AND g.status = 'active'`
   ).bind(me.id).all();
@@ -32,5 +32,19 @@ export async function onRequestGet({ request, env }) {
      WHERE i.status = 'awaiting_recipient_guardian' ORDER BY i.created_at`
   ).bind(me.id).all();
 
-  return json({ wards, pending: [...sent.results, ...received.results] });
+  // Introductions already approved by this guardian and still moving, so they can see where each one stands.
+  const { results: progress } = await env.DB.prepare(
+    `SELECT i.id, i.status, wp.display_name AS ward_name, op.display_name AS other_name,
+            CASE WHEN i.from_member_id = g.member_id THEN 'sent' ELSE 'received' END AS direction
+     FROM guardians g
+     JOIN interests i ON i.from_member_id = g.member_id OR i.to_member_id = g.member_id
+     JOIN profiles wp ON wp.member_id = g.member_id
+     JOIN profiles op ON op.member_id = CASE WHEN i.from_member_id = g.member_id THEN i.to_member_id ELSE i.from_member_id END
+     WHERE g.guardian_member_id = ?1 AND g.status = 'active'
+       AND i.status IN ('awaiting_recipient_guardian','awaiting_recipient','approved')
+       AND NOT (i.status = 'awaiting_recipient_guardian' AND i.to_member_id = g.member_id)
+     ORDER BY i.updated_at DESC LIMIT 50`
+  ).bind(me.id).all();
+
+  return json({ wards, pending: [...sent.results, ...received.results], progress });
 }

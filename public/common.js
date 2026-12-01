@@ -16,7 +16,7 @@ const STATUS_LABEL = {
   awaiting_sender_guardian: "Waiting for your guardian",
   awaiting_recipient_guardian: "Waiting for their guardian",
   awaiting_recipient: "Waiting for their reply",
-  approved: "Approved. The Discussion Room opens in the next release.",
+  approved: "Approved. Your Discussion Room is ready.",
   declined: "Declined",
   withdrawn: "Withdrawn",
 };

@@ -1,7 +1,8 @@
 // POST /api/guardian/invite { name, email, relationship } -> emails a guardian a link to accept (valid 7 days).
 import { json, getMember, findContactInfo, randomHex, sha256Hex, sendMail, siteUrl } from "../../_lib.js";
 
-const RELATIONSHIPS = ["Father", "Mother", "Brother", "Uncle", "Aunt", "Grandparent", "Imam or teacher", "Other"];
+// A guardian must be a close relative. "Imam or teacher" is only for members with no family to turn to, and is flagged for our team to review.
+const RELATIONSHIPS = ["Father", "Mother", "Brother", "Uncle", "Aunt", "Grandparent", "Elder sister", "Imam or teacher"];
 
 export async function onRequestPost({ request, env }) {
   const member = await getMember(request, env);
@@ -18,14 +19,7 @@ export async function onRequestPost({ request, env }) {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json({ error: "Please enter a valid email for your guardian", field: "email" }, 422);
   if (email === member.email) return json({ error: "Your guardian needs their own email address", field: "email" }, 422);
 
-  // "Other" must say who the person is, so the guardian and our team can check it.
-  let relationship = b.relationship;
-  if (relationship === "Other") {
-    const detail = String(b.relationship_other || "").trim();
-    if (detail.length < 3 || detail.length > 40) return json({ error: "Please say who they are to you, for example Elder sister or Family friend", field: "relationship_other" }, 422);
-    if (findContactInfo(detail)) return json({ error: "Please describe the relationship in words only", field: "relationship_other" }, 422);
-    relationship = "Other: " + detail;
-  }
+  const relationship = b.relationship;
 
   const profile = await env.DB.prepare(`SELECT display_name FROM profiles WHERE member_id = ?1`).bind(member.id).first();
   if (!profile) return json({ error: "Please save your profile first so your guardian knows who you are" }, 400);
@@ -49,6 +43,7 @@ export async function onRequestPost({ request, env }) {
     subject: `${profile.display_name} has asked you to be their guardian on PiousHalf`,
     text: `Assalamu alaikum ${name},\n\n${profile.display_name} has asked you to be their guardian (wali) on PiousHalf, a guardian-led Islamic marriage platform.\n\nAs a guardian you review and approve every introduction before any contact happens, and you take part in every discussion.\n\nTo accept, open this link and sign in with this email address (it works for 7 days):\n${siteUrl(env)}/guardian.html?token=${token}\n\nIf you do not know this person, please ignore this email.\n\nPiousHalf, A Gift of Peace`,
   });
+  if (relationship === "Imam or teacher") await env.DB.prepare(`INSERT INTO audit_log (actor, action, detail) VALUES (?1, 'guardian_imam_invited', ?2)`).bind(`member:${member.id}`, `guardian ${email} is not a relative: team to review`).run();
   if (!ok) return json({ error: "We could not send the invitation email. Please try again shortly." }, 502);
   return json({ ok: true });
 }

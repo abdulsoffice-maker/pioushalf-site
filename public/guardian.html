@@ -14,21 +14,24 @@
 <body>
 <header class="nav">
   <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="" width="48" height="48"><span class="wm"><i class="p">Pious</i><i class="h">Half</i></span></a>
-  <button class="btn ghost-dark small" id="logoutBtn">Sign out</button>
+  <span class="navlinks"><a class="btn ghost-dark small" href="/">Home</a> <button class="btn ghost-dark small" id="logoutBtn">Sign out</button></span>
 </header>
 
 <main class="join dash">
   <h1>Guardian</h1>
+  <div class="banner" id="doneBanner" hidden role="status"><h2 id="doneTitle"></h2><p id="doneText"></p></div>
 
   <section class="panel wide" id="acceptPanel" hidden>
     <h2>You have been invited</h2>
     <p>Someone has asked you to be their guardian (wali). You will review every introduction before any contact happens and take part in every discussion.</p>
+    <label class="check"><input type="checkbox" id="confirmRel"> I confirm I am a close relative (or trusted imam or teacher) of this person, and I will take part as their guardian.</label>
     <button class="btn gold" id="acceptBtn">Accept as guardian</button>
     <p class="status" id="acceptStatus" role="status"></p>
   </section>
 
   <section class="panel wide">
     <h2>People you look after</h2>
+    <p class="muted" id="wardHelp">When you accept, your family member is told straight away. Review their introductions below. When both families approve and the other side accepts, a Discussion Room opens. A Discussion Room needs a PiousHalf plan held by one of the two members, so you can advise them to choose one.</p>
     <ul class="rows" id="wardList"><li class="muted">Loading…</li></ul>
   </section>
 
@@ -38,6 +41,10 @@
     <ul class="rows" id="roomList"><li class="muted">Loading…</li></ul>
   </section>
 
+  <section class="panel wide">
+    <h2>Introductions in progress</h2>
+    <ul class="rows" id="progressList"><li class="muted">Loading…</li></ul>
+  </section>
   <section class="panel wide">
     <h2>Introductions waiting for you</h2>
     <p class="muted">Read each profile carefully. You can see everything the other family has shared, but no contact details.</p>

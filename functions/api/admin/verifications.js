@@ -32,7 +32,7 @@ export async function onRequestPost({ request, env }) {
   await env.DB.prepare(
     `UPDATE verifications SET status = ?1, evidence_r2_key = NULL, reviewed_by = ?2, reviewed_at = datetime('now') WHERE member_id = ?3 AND level = ?4`
   ).bind(status, `admin:${g.me.id}`, memberId, b.level).run();
-  if (v.evidence_r2_key) await env.BUCKET.delete(v.evidence_r2_key);
+  if (v.evidence_r2_key && v.evidence_r2_key !== "gallery") await env.BUCKET.delete(v.evidence_r2_key);
   await audit(env, `admin:${g.me.id}`, `verification_${status}`, `member ${memberId} ${b.level}`);
 
   const what = b.level === "identity" ? "identity" : "photo";
