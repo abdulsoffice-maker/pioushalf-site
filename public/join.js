@@ -43,11 +43,11 @@ $("codeForm").addEventListener("submit", async e => {
   loadProfile();
 });
 
-const LEVEL_NAMES = { email: "Email", mobile: "Mobile", identity: "Identity", photo: "Photo", guardian: "Guardian" };
+const LEVEL_NAMES = { email: "Email", mobile: "Mobile", identity: "Identity", photo: "Photo", guardian: "Guardian", social: "Social profile" };
 
 function renderTrust(d) {
   const badges = d.verification.filter(v => v.level !== "mobile" || v.status === "verified").map(v =>
-    `<li class="${v.status === "verified" ? "on" : ""}">${LEVEL_NAMES[v.level]}${v.status === "verified" ? " verified" : v.status === "pending" && (v.level === "identity" || v.level === "photo") ? " (under review)" : ""}</li>`).join("");
+    `<li class="${v.status === "verified" ? "on" : ""}">${LEVEL_NAMES[v.level]}${v.status === "verified" ? (v.level === "social" ? " linked" : " verified") : v.status === "pending" && (v.level === "identity" || v.level === "photo") ? " (under review)" : ""}</li>`).join("");
   const st = lv => (d.verification.find(v => v.level === lv) || {}).status;
   const up = (lv, label, hint, accept) => st(lv) === "verified" ? "" :
     `<form class="uploadForm" data-level="${lv}" novalidate><label>${label}<input type="file" name="file" accept="${accept}"></label>
@@ -103,16 +103,13 @@ function drawQuestions() {
   for (const q of list) {
     const opts = q.o || (g === "sister" ? q.sister : q.brother) || [];
     const box = document.createElement("div"); box.className = "q"; box.dataset.id = q.id;
-    box.innerHTML = `<h3></h3><div class="opts" role="group"></div>`;
-    box.querySelector("h3").textContent = q.q;
-    const holder = box.querySelector(".opts"); holder.setAttribute("aria-label", q.q);
-    if (!opts.length) holder.textContent = "Choose brother or sister above first.";
-    for (const o of opts) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "opt"; b.textContent = o;
-      b.setAttribute("aria-pressed", answers[q.id] === o ? "true" : "false"); b.disabled = locked;
-      b.addEventListener("click", () => { answers[q.id] = o; holder.querySelectorAll(".opt").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false")); });
-      holder.appendChild(b);
-    }
+    box.innerHTML = `<label class="qlabel"><span></span><select class="qsel"></select></label>`;
+    box.querySelector("span").textContent = q.q;
+    const sel = box.querySelector("select"); sel.name = "q_" + q.id; sel.disabled = locked;
+    sel.add(new Option(opts.length ? "Choose an answer" : "Choose brother or sister above first", ""));
+    for (const o of opts) sel.add(new Option(o, o));
+    sel.value = answers[q.id] && opts.includes(answers[q.id]) ? answers[q.id] : "";
+    sel.addEventListener("change", () => { if (sel.value) answers[q.id] = sel.value; else delete answers[q.id]; });
     root.appendChild(box);
   }
   $("lockRow").hidden = locked;
@@ -198,7 +195,7 @@ $("profileForm").addEventListener("submit", async e => {
   if (!r.ok) {
     say("profileStatus", r.data.error || "Could not save", "err");
     const bad = r.data.field && (f.elements[r.data.field] || document.querySelector('.q[data-id="' + r.data.field + '"]'));
-    if (bad) (bad.focus ? bad : bad.querySelector(".opt")).focus();
+    if (bad) (bad.focus ? bad : bad.querySelector("select")).focus();
     return;
   }
   say("profileStatus", "");

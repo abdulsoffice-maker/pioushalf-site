@@ -26,10 +26,12 @@ export async function getMember(request, env) {
 }
 
 // Trust score: 100 points across the five verification levels.
-export const TRUST_POINTS = { email: 20, mobile: 20, identity: 25, photo: 15, guardian: 20 };
+// Mobile verification is not offered yet, so it carries no points. A social profile link adds 10.
+export const TRUST_POINTS = { email: 20, mobile: 0, identity: 30, photo: 20, guardian: 20 };
+export const SOCIAL_POINTS = 10;
 export const LEVELS = Object.keys(TRUST_POINTS);
-export function trustScore(rows) {
-  return rows.filter(r => r.status === "verified").reduce((s, r) => s + (TRUST_POINTS[r.level] || 0), 0);
+export function trustScore(rows, hasSocial = false) {
+  return rows.filter(r => r.status === "verified").reduce((s, r) => s + (TRUST_POINTS[r.level] || 0), 0) + (hasSocial ? SOCIAL_POINTS : 0);
 }
 
 // ---- Contact-detail detection -------------------------------------------------
@@ -80,8 +82,9 @@ export async function sendMail(env, { to, subject, text, html }) {
 export const siteUrl = env => env.SITE_URL || "https://pioushalf.com";
 
 // Trust score as SQL, for lists.
-export const TRUST_SQL = `(SELECT COALESCE(SUM(CASE v.level WHEN 'email' THEN 20 WHEN 'mobile' THEN 20 WHEN 'identity' THEN 25 WHEN 'photo' THEN 15 WHEN 'guardian' THEN 20 ELSE 0 END),0)
-  FROM verifications v WHERE v.member_id = p.member_id AND v.status = 'verified')`;
+export const TRUST_SQL = `((SELECT COALESCE(SUM(CASE v.level WHEN 'email' THEN 20 WHEN 'identity' THEN 30 WHEN 'photo' THEN 20 WHEN 'guardian' THEN 20 ELSE 0 END),0)
+  FROM verifications v WHERE v.member_id = p.member_id AND v.status = 'verified')
+  + COALESCE((SELECT 10 FROM profiles soc WHERE soc.member_id = p.member_id AND soc.social_links IS NOT NULL), 0))`;
 
 export async function hasActiveMembership(env, email) {
   const r = await env.DB.prepare(

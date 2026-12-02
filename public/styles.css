@@ -281,3 +281,8 @@ header.nav .navlinks{display:flex;gap:10px;align-items:center}
 .nav .who{color:#F4DD8F;font-weight:600;text-decoration:none;margin:0 12px 0 auto;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav nav a[aria-current=page]{border-bottom:2px solid #D4AF37}
 .cardlink{font:inherit;text-align:left;cursor:pointer;width:100%;color:inherit}.cardlink:hover{border-color:#D4AF37;box-shadow:0 4px 14px rgba(13,27,42,.12)}.cardlink:focus-visible{outline:3px solid #D4AF37}
+.qlabel{display:block;font-weight:700;font-size:1.2rem;color:#0D1B2A}
+.qlabel span{display:block;margin-bottom:8px}
+.qsel{width:100%;font:inherit;font-size:1.15rem;font-weight:500;color:#111;background:#fff;border:2px solid #b9b19a;border-radius:14px;padding:14px 16px;min-height:54px;cursor:pointer}
+.qsel:hover,.qsel:focus{border-color:#0D1B2A;outline:none;box-shadow:0 0 0 3px rgba(212,175,55,.45)}
+.qsel:disabled{background:#f6f3ea;color:#111;opacity:1;cursor:default}

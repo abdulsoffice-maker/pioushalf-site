@@ -13,7 +13,7 @@ export const QUESTIONS = [
   { id: "manners", q: "My humility and manners, even when angry", o: ["Humble and gentle with everyone, always", "Good, but I am working on my temper and pride", "I am still improving"] },
   { id: "forgiveness", q: "When someone wrongs me", o: ["I forgive quickly and let it go", "I forgive, but I need time", "I find it hard to forgive"] },
   { id: "social", q: "Charity and voluntary service", o: ["I give sadaqah regularly and volunteer every week", "I give regularly and volunteer sometimes", "Occasionally", "Not yet, but I am willing"] },
-  { id: "dowry", q: "Dowry and demands, before or after marriage", o: ["None in any form. I will never ask for or accept dowry or gifts as a demand", "I will not ask, but may accept what is freely given", "My family follows dowry customs"] },
+  { id: "dowry", q: "Dowry and demands, before or after marriage", o: ["None in any form, before or after marriage", "I will never demand it", "My family follows dowry customs"] },
 ];
 export const MARITAL = ["Never married", "Divorced", "Widowed"];
 export const optionsFor = (q, gender) => q.o || (gender === "sister" ? q.sister : q.brother) || [...q.sister, ...q.brother];
