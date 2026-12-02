@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   photo_r2_key TEXT,
   answers TEXT,            -- JSON of the character questionnaire, locked once saved
   answers_locked_at TEXT,
+  social_links TEXT,       -- JSON {instagram, facebook, linkedin}; shown only after both guardians unlock contacts
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 

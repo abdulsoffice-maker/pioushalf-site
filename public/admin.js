@@ -12,12 +12,12 @@ const td = v => `<td>${esc(v)}</td>`;
 const screens = {
   async Overview() {
     const r = await api("/api/admin/summary"); if (!r.ok) return `<p class="status err">Could not load.</p>`;
-    const d = r.data, c = (n, l) => `<div class="card"><b>${esc(n)}</b>${esc(l)}</div>`;
+    const d = r.data, c = (n, l, tab) => tab ? `<button type="button" class="card cardlink" data-tab="${tab}"><b>${esc(n)}</b>${esc(l)}</button>` : `<div class="card"><b>${esc(n)}</b>${esc(l)}</div>`;
     const sum = o => Object.entries(o).map(([k, v]) => `${esc(k.replace(/_/g, " "))}: ${esc(v)}`).join(", ") || "none";
     return `<h2>Overview</h2><div class="cards">
-      ${c(d.members.total, "Members")}${c(d.members.with_profile, "With profile")}${c(d.members.guardian_verified, "Guardian verified")}${c(d.members.suspended, "Suspended")}
-      ${c(d.safety.open_flags, "Open safety flags")}${c(d.safety.pending_verifications, "Documents to review")}${c(d.safety.open_tickets, "Open support tickets")}${c(d.safety.open_errors, "Site errors to look at")}
-      ${c(d.revenue.active_memberships, "Active memberships")}${c(inr(d.revenue.gross_paise), "Total collected")}${c(inr(d.revenue.this_month_gross_paise), "This month")}${c(inr(d.revenue.gst_paise), "GST included in total")}</div>
+      ${c(d.members.total, "Members", "Members")}${c(d.members.with_profile, "With profile", "Members")}${c(d.members.guardian_verified, "Guardian verified", "Members")}${c(d.members.suspended, "Suspended", "Members")}
+      ${c(d.safety.open_flags, "Open safety flags", "Safety")}${c(d.safety.pending_verifications, "Documents to review", "Verifications")}${c(d.safety.open_tickets, "Open support tickets", "Support")}${c(d.safety.open_errors, "Site errors to look at", "Errors")}
+      ${c(d.revenue.active_memberships, "Active memberships", "Orders")}${c(inr(d.revenue.gross_paise), "Total collected", "Orders")}${c(inr(d.revenue.this_month_gross_paise), "This month", "Orders")}${c(inr(d.revenue.gst_paise), "GST included in total", "Orders")}</div>
       <p class="muted">Introductions: ${sum(d.interests)}</p><p class="muted">Discussion rooms: ${sum(d.rooms)}</p>`;
   },
   async Members() {
@@ -50,8 +50,8 @@ const screens = {
   async Reviews() {
     const r = await api("/api/admin/reviews"); if (!r.ok) return `<p class="status err">Could not load.</p>`;
     const rows = r.data.reviews.map(v => `<tr>${td(v.created_at)}${td("★".repeat(v.rating))}${td(v.body)}${td([v.show_name, v.show_city].filter(Boolean).join(", "))}
-      <td><button class="btn small gold" data-rv="${v.id}|approve">Publish</button> <button class="btn small navybtn" data-rv="${v.id}|reject">Hide</button></td></tr>`);
-    return `<h2>Member reviews</h2><p class="muted">Publish only genuine, respectful reviews. Nothing is shown on the site until you approve it.</p><p class="status" id="adminMsg" role="status"></p>${table(["When", "Stars", "Review", "Shown as", ""], rows)}`;
+      <td><button class="btn small ghost-dark" data-edit="${v.id}">Edit text</button> <button class="btn small gold" data-rv="${v.id}|approve">Publish</button> <button class="btn small navybtn" data-rv="${v.id}|reject">Hide</button></td></tr>`);
+    return `<h2>Member reviews</h2><p class="muted">Publish only genuine, respectful reviews. You may correct spelling or grammar with Edit text (keep the meaning). Nothing is shown until you approve it.</p><p class="status" id="adminMsg" role="status"></p>${table(["When", "Stars", "Review", "Shown as", ""], rows)}`;
   },
   async Support() {
     const r = await api("/api/admin/tickets?status=open"); if (!r.ok) return `<p class="status err">Could not load.</p>`;
@@ -78,6 +78,14 @@ async function open(tab) {
 }
 
 view().addEventListener("click", async e => {
+  const tb = e.target.closest("button[data-tab]"); if (tb) { open(tb.dataset.tab); return; }
+  const ed = e.target.closest("button[data-edit]"); if (ed) {
+    const row = ed.closest("tr"), cell = row.children[2], id = ed.dataset.edit;
+    if (ed.dataset.mode !== "on") { cell.innerHTML = `<textarea rows="6" style="width:100%;font:inherit">${esc(cell.textContent)}</textarea>`; ed.textContent = "Save text"; ed.dataset.mode = "on"; return; }
+    const text = cell.querySelector("textarea").value.trim();
+    const x = await api("/api/admin/reviews", "POST", { id: +id, action: "edit", body: text });
+    if (x.ok) await open(current); else say("adminMsg", x.data.error || "Could not save", "err"); return;
+  }
   const b = e.target.closest("button[data-mid],button[data-flag],button[data-v],button[data-t],button[data-err],button[data-rv]"); if (!b) return;
   let r;
   if (b.dataset.mid) r = await api("/api/admin/members", "POST", { id: +b.dataset.mid, status: b.dataset.to });

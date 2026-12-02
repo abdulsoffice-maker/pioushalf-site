@@ -178,7 +178,6 @@ $("logoutBtn").addEventListener("click", signOut);
   if (!me.profile || !me.member.gender) { location.href = "/join.html"; return; }
   $("hello").textContent = `Assalamu'alaykum, ${me.profile.display_name}`;
   if (!$("greetLine")) { const g = document.createElement("p"); g.id = "greetLine"; g.className = "greet"; g.textContent = "May Allah make your search easy and bless you with your righteous half."; $("hello").after(g); }
-  if (me.is_admin) { const a = document.createElement("a"); a.href = "/admin.html"; a.textContent = "Admin"; document.querySelector(".nav nav").appendChild(a); }
   renderGuardians();
   renderChecklist();
   loadIntros();

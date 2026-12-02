@@ -277,3 +277,7 @@ body::before{opacity:.38}
 .banner{border:2px solid #2E8B57;background:#f1faf4;color:#111;border-radius:16px;padding:18px 22px;margin:0 0 24px;font-size:1.1rem}
 .banner h2{margin:0 0 6px;color:#1d6b40}
 header.nav .navlinks{display:flex;gap:10px;align-items:center}
+
+.nav .who{color:#F4DD8F;font-weight:600;text-decoration:none;margin:0 12px 0 auto;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav nav a[aria-current=page]{border-bottom:2px solid #D4AF37}
+.cardlink{font:inherit;text-align:left;cursor:pointer;width:100%;color:inherit}.cardlink:hover{border-color:#D4AF37;box-shadow:0 4px 14px rgba(13,27,42,.12)}.cardlink:focus-visible{outline:3px solid #D4AF37}

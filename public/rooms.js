@@ -48,6 +48,14 @@ function renderMessages(all) {
   if (msgs.length) { lastId = msgs[msgs.length - 1].id; if (nearBottom) t.scrollTop = t.scrollHeight; }
 }
 
+function renderProfiles() {
+  const el = document.getElementById("profilesBox"); if (!el) return;
+  const list = state.profiles || [];
+  if (!state.room.contacts_unlocked) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = "<h3>Profiles to look at together</h3>" + (list.length ? list.map(p => `<p><b>${esc(p.label)}</b><br>` + Object.entries(p.social).map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(k[0].toUpperCase() + k.slice(1))}</a>`).join(" · ") + "</p>").join("") : `<p class="muted">Neither side has added social profile links.</p>`);
+}
+
 function renderControls() {
   const { room, me } = state, c = [];
   if (me.role === "guardian" && me.joined === false && room.status !== "closed")
@@ -65,6 +73,7 @@ function renderControls() {
 
 function renderRoom(first) {
   const { room, me } = state;
+  renderProfiles();
   $("banner").textContent = bannerText(room);
   $("banner").className = "banner " + room.status;
   const canWrite = room.status === "open" || (room.status === "awaiting_guardians" && me.role === "guardian");

@@ -127,14 +127,17 @@ async function loadProfile() {
   const f = $("profileForm");
   if (d.profile) for (const [k, v] of Object.entries(d.profile)) if (f.elements[k] && v != null) f.elements[k].value = v;
   if (d.member.gender) { f.elements.gender.value = d.member.gender; f.elements.gender.disabled = true; }
+  try { const sl = d.profile && d.profile.social_links ? JSON.parse(d.profile.social_links) : {}; for (const k of ["instagram", "facebook", "linkedin"]) if (sl[k]) f.elements["social_" + k].value = sl[k]; } catch {}
   f.elements.gender.onchange = drawQuestions;
   try { answers = d.profile && d.profile.answers ? JSON.parse(d.profile.answers) : answers; } catch {}
   locked = !!(d.profile && d.profile.answers_locked_at);
   drawQuestions();
-  if (locked) { const b = f.querySelector("button[type=submit]"); b.textContent = "Continue to photos"; }
+  if (locked) { const b = f.querySelector("button[type=submit]"); b.textContent = "Save and continue to photos"; }
   renderTrust(d);
   $("photoPrivacy").value = (d.profile && d.profile.photo_privacy) || "guardian_approved";
-  if (locked && d.profile) { renderPhotos(d.photos); show("photos"); checkExpired(d.photos); } else show("profile");
+  renderPhotos(d.photos);
+  show("profile");
+  if (locked) checkExpired(d.photos);
 }
 
 // ---- photos ----
@@ -184,11 +187,12 @@ $("photoForm").addEventListener("submit", async e => {
 $("profileForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
-  if (locked) { renderPhotos(me.photos); show("photos"); return; }
   const body = {}; for (const el of f.elements) if (el.name && el.type !== "checkbox") body[el.name] = el.value;
   if (f.elements.gender.disabled) body.gender = f.elements.gender.value;
   body.age = Number(body.age); body.answers = answers;
-  if (!$("lockOk").checked) return say("profileStatus", "Please tick the box to confirm your answers are true.", "err");
+  body.social = { instagram: body.social_instagram, facebook: body.social_facebook, linkedin: body.social_linkedin };
+  delete body.social_instagram; delete body.social_facebook; delete body.social_linkedin;
+  if (!locked && !$("lockOk").checked) return say("profileStatus", "Please tick the box to confirm your answers are true.", "err");
   say("profileStatus", "Saving…");
   const r = await api("/api/profile", "PUT", body);
   if (!r.ok) {
@@ -198,7 +202,7 @@ $("profileForm").addEventListener("submit", async e => {
     return;
   }
   say("profileStatus", "");
-  await loadProfile();
+  await loadProfile(); window.dispatchEvent(new Event("who:refresh")); show("photos"); checkExpired(me.photos);
 });
 
 $("logoutBtn").addEventListener("click", async () => { await api("/api/auth/logout", "POST"); location.href = "/goodbye.html"; });

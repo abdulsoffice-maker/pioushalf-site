@@ -20,7 +20,16 @@ export async function onRequestGet({ request, env, params }) {
     ? !!(await env.DB.prepare(`SELECT 1 AS ok FROM room_guardian_joins WHERE room_id = ?1 AND guardian_member_id = ?2`).bind(room.id, me.id).first())
     : null;
 
+  let profiles = [];
+  if (room.contacts_unlocked) {
+    for (const mid of [room.sender_id, room.recipient_id]) {
+      const pr = await env.DB.prepare(`SELECT social_links FROM profiles WHERE member_id = ?1`).bind(mid).first();
+      let social = {}; try { social = pr && pr.social_links ? JSON.parse(pr.social_links) : {}; } catch {}
+      if (Object.keys(social).length) profiles.push({ label: labels[mid], social });
+    }
+  }
   return json({
+    profiles,
     room: {
       id: room.id, status: room.status, contacts_unlocked: !!room.contacts_unlocked,
       sender_guardian_ok: !!room.sender_guardian_ok, recipient_guardian_ok: !!room.recipient_guardian_ok,

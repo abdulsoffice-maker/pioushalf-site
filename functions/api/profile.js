@@ -43,6 +43,20 @@ export async function onRequestPut({ request, env }) {
   const photo = (b.photo_privacy === "members" ? "guardian_approved" : b.photo_privacy) || "guardian_approved";
   if (!PHOTO.includes(photo)) return json({ error: "Choose a photo privacy option", field: "photo_privacy" }, 422);
 
+  // Optional social profile links. Kept private; the other family sees them only after both guardians unlock contact details in a Discussion Room.
+  let socialJson = old.social_links || null;
+  if (b.social !== undefined) {
+    const hosts = { instagram: /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9_.\-\/?=&%]+$/i, facebook: /^https:\/\/(www\.|m\.)?facebook\.com\/[A-Za-z0-9_.\-\/?=&%]+$/i, linkedin: /^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/[A-Za-z0-9_.\-\/?=&%]+$/i };
+    const sl = {};
+    for (const [k, re] of Object.entries(hosts)) {
+      const v = String((b.social || {})[k] || "").trim();
+      if (!v) continue;
+      if (v.length > 200 || !re.test(v)) return json({ error: `Please paste the full ${k[0].toUpperCase() + k.slice(1)} profile link (starting with https://)`, field: "social_" + k }, 422);
+      sl[k] = v;
+    }
+    socialJson = Object.keys(sl).length ? JSON.stringify(sl) : null;
+  }
+
   // The character answers are self-declared and locked at the first save, so nobody can reshape them to suit a match.
   let out_prayer = null;
   let answersJson = old.answers || null, lockedAt = old.answers_locked_at || null;
@@ -68,15 +82,15 @@ export async function onRequestPut({ request, env }) {
   await env.DB.prepare(
     `INSERT INTO profiles (member_id, display_name, age, city, country, languages, profession, education, marriage_goals,
         religious_commitment, prayer_consistency, islamic_learning, family_values, marriage_preferences, lifestyle_preferences,
-        about, photo_privacy, answers, answers_locked_at, updated_at)
-     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,datetime('now'))
+        about, photo_privacy, answers, answers_locked_at, social_links, updated_at)
+     VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,datetime('now'))
      ON CONFLICT(member_id) DO UPDATE SET display_name=?2, age=?3, city=?4, country=?5, languages=?6, profession=?7, education=?8,
         marriage_goals=?9, religious_commitment=?10, prayer_consistency=?11, islamic_learning=?12, family_values=?13,
-        marriage_preferences=?14, lifestyle_preferences=?15, about=?16, photo_privacy=?17, answers=?18, answers_locked_at=?19, updated_at=datetime('now')`
+        marriage_preferences=?14, lifestyle_preferences=?15, about=?16, photo_privacy=?17, answers=?18, answers_locked_at=?19, social_links=?20, updated_at=datetime('now')`
   ).bind(
     member.id, out.display_name, age, out.city, out.country, out.languages, out.profession, out.education, out.marriage_goals,
     b.religious_commitment || null, (out_prayer || b.prayer_consistency) || null, out.islamic_learning, out.family_values, out.marriage_preferences,
-    out.lifestyle_preferences, out.about, photo, answersJson, lockedAt
+    out.lifestyle_preferences, out.about, photo, answersJson, lockedAt, socialJson
   ).run();
 
   return json({ ok: true });
