@@ -286,3 +286,13 @@ header.nav .navlinks{display:flex;gap:10px;align-items:center}
 .qsel{width:100%;font:inherit;font-size:1.15rem;font-weight:500;color:#111;background:#fff;border:2px solid #b9b19a;border-radius:14px;padding:14px 16px;min-height:54px;cursor:pointer}
 .qsel:hover,.qsel:focus{border-color:#0D1B2A;outline:none;box-shadow:0 0 0 3px rgba(212,175,55,.45)}
 .qsel:disabled{background:#f6f3ea;color:#111;opacity:1;cursor:default}
+
+/* guidance banner, example placeholders, new-question highlight */
+.guide{margin:0 0 18px;padding:18px 22px;border-radius:16px;background:#0d1b2a;color:#faf9f6;border:1px solid #d4af37}
+.guide .gtag{margin:0 0 8px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:#d4af37;font-weight:600}
+.guide .gq{margin:0;font-family:"Playfair Display",serif;font-size:1.25rem;line-height:1.5}
+.guide .gref{margin:8px 0 10px;font-size:.9rem}.guide .gref a{color:#f1d98a}
+.guide .gnav .btn{color:#faf9f6;border-color:#faf9f6}
+.guide-wa .wa{display:flex;flex-wrap:wrap;gap:10px}
+textarea::placeholder,input::placeholder{color:#8a8f98;font-weight:400}
+.qsel.newq{border-color:#d4af37;box-shadow:0 0 0 2px #f3e3a8}

@@ -4,6 +4,7 @@
 // The photo is never public. See [id].js for who may view it.
 import { json, getMember, randomHex, audit } from "../../_lib.js";
 import { MAX_PHOTOS, cutoff, photoSummary } from "../../_photos.js";
+import { exifDate } from "../../_exif.js";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 function sniff(b) {
@@ -43,15 +44,26 @@ export async function onRequestPost({ request, env }) {
   if (!file || typeof file === "string" || !file.size) return json({ error: "Please choose a photo", field: "file" }, 422);
   if (file.size > MAX_BYTES) return json({ error: "That photo is too large. Please keep it under 5 MB.", field: "file" }, 413);
   const kind = form.get("kind") === "full" ? "full" : "face";
-  const takenOn = String(form.get("taken_on") || "");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(takenOn) || isNaN(Date.parse(takenOn))) return json({ error: "Please tell us the date this photo was taken", field: "taken_on" }, 422);
-  if (takenOn > new Date().toISOString().slice(0, 10)) return json({ error: "The date cannot be in the future", field: "taken_on" }, 422);
-  if (takenOn < cutoff()) return json({ error: "Photos must be taken within the last 7 months. Please choose a recent one.", field: "taken_on" }, 422);
   const have = await env.DB.prepare(`SELECT COUNT(*) AS c FROM photos WHERE member_id = ?1`).bind(me.id).first();
   if (have.c >= MAX_PHOTOS) return json({ error: "You already have 5 photos. Remove one to add another.", field: "file" }, 422);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const type = sniff(bytes);
   if (!type) return json({ error: "Please upload a JPG, PNG or WebP photo", field: "file" }, 422);
+
+  // The date comes from the photo itself. Only if it has none (screenshots, PNG, photos sent through chat apps) do we ask for the month and year.
+  const today10 = new Date().toISOString().slice(0, 10);
+  let takenOn = type === "image/jpeg" ? exifDate(bytes) : null;
+  let fromPhoto = !!takenOn;
+  if (takenOn && takenOn > today10) { takenOn = null; fromPhoto = false; }
+  if (!takenOn) {
+    const mo = String(form.get("taken_month") || "");
+    const m = /^(\d{4})-(\d{2})$/.exec(mo);
+    if (!m || +m[2] < 1 || +m[2] > 12) return json({ error: "We could not read the date from this photo. Please tell us the month and year it was taken.", field: "taken_month", needs_date: true }, 422);
+    const last = new Date(Date.UTC(+m[1], +m[2], 0)).toISOString().slice(0, 10);
+    takenOn = last > today10 ? today10 : last;
+    if (mo > today10.slice(0, 7)) return json({ error: "The month cannot be in the future", field: "taken_month", needs_date: true }, 422);
+  }
+  if (takenOn < cutoff()) return json({ error: fromPhoto ? `This photo was taken on ${takenOn.split("-").reverse().join("-")}. Photos must be from the last 7 months, so please choose a recent one.` : "Photos must be taken within the last 7 months. Please choose a recent one.", field: "file", too_old: true }, 422);
 
   const today = await env.DB.prepare(`SELECT COUNT(*) AS c FROM audit_log WHERE actor = ?1 AND action = 'photo_upload' AND created_at > datetime('now','-1 day')`).bind(`member:${me.id}`).first();
   if (today.c >= 12) return json({ error: "You have uploaded several times today. Please try again tomorrow." }, 429);
@@ -60,7 +72,7 @@ export async function onRequestPost({ request, env }) {
   await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: type } });
   await env.DB.prepare(`INSERT INTO photos (member_id, r2_key, kind, taken_on) VALUES (?1,?2,?3,?4)`).bind(me.id, key, kind, takenOn).run();
   await syncPrimary(env, me.id);
-  await audit(env, `member:${me.id}`, "photo_upload", `${kind} photo taken ${takenOn}`);
+  await audit(env, `member:${me.id}`, "photo_upload", `${kind} photo taken ${takenOn} (${fromPhoto ? "from photo" : "member stated"})`);
   return json({ ok: true, ...(await photoSummary(env, me.id)) });
 }
 

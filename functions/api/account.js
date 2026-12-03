@@ -30,6 +30,8 @@ export async function onRequestPost({ request, env }) {
   let b;
   try { b = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
   if (b.action !== "delete" || b.confirm !== "DELETE") return json({ error: "Please type DELETE to confirm" }, 422);
+  const REASONS = ["found_here", "found_elsewhere", "not_ready", "privacy", "not_suitable", "other"];
+  if (!REASONS.includes(b.reason)) return json({ error: "Please choose why you are leaving", field: "reason" }, 422);
 
   // uploaded documents
   const { results: ev } = await env.DB.prepare(`SELECT evidence_r2_key AS k FROM verifications WHERE member_id = ?1 AND evidence_r2_key IS NOT NULL`).bind(me.id).all();
@@ -61,6 +63,6 @@ export async function onRequestPost({ request, env }) {
   await env.DB.prepare(`DELETE FROM login_codes WHERE email = ?1`).bind(me.email).run();
   await env.DB.prepare(`DELETE FROM sessions WHERE member_id = ?1`).bind(me.id).run();
   await env.DB.prepare(`UPDATE members SET status = 'deleted', email = ?1, gender = NULL WHERE id = ?2`).bind(`deleted-${me.id}@deleted.invalid`, me.id).run();
-  await audit(env, `member:${me.id}`, "account_deleted", `member ${me.id}`);
+  await audit(env, `member:${me.id}`, "account_deleted", `member ${me.id}; reason: ${b.reason}`);
   return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json", "set-cookie": "sal_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax" } });
 }

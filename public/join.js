@@ -105,7 +105,7 @@ function drawQuestions() {
     const box = document.createElement("div"); box.className = "q"; box.dataset.id = q.id;
     box.innerHTML = `<label class="qlabel"><span></span><select class="qsel"></select></label>`;
     box.querySelector("span").textContent = q.q;
-    const sel = box.querySelector("select"); sel.name = "q_" + q.id; sel.disabled = locked;
+    const sel = box.querySelector("select"); sel.name = "q_" + q.id; const had = !!answers[q.id]; sel.disabled = locked && had; if (locked && !had) sel.classList.add("newq");
     sel.add(new Option(opts.length ? "Choose an answer" : "Choose brother or sister above first", ""));
     for (const o of opts) sel.add(new Option(o, o));
     sel.value = answers[q.id] && opts.includes(answers[q.id]) ? answers[q.id] : "";
@@ -113,6 +113,7 @@ function drawQuestions() {
     root.appendChild(box);
   }
   $("lockRow").hidden = locked;
+  $("newQNote").hidden = !(locked && list.some(q => !answers[q.id]));
 }
 
 async function loadProfile() {
@@ -133,7 +134,7 @@ async function loadProfile() {
   renderTrust(d);
   $("photoPrivacy").value = (d.profile && d.profile.photo_privacy) || "guardian_approved";
   renderPhotos(d.photos);
-  show("profile");
+  show("profile"); window.dispatchEvent(new Event("who:refresh"));
   if (locked) checkExpired(d.photos);
 }
 
@@ -141,7 +142,7 @@ async function loadProfile() {
 const maxDate = new Date(); const minDate = new Date(); minDate.setMonth(minDate.getMonth() - 7);
 const iso = d => d.toISOString().slice(0, 10);
 function renderPhotos(p) {
-  const f = $("photoForm"); f.elements.taken_on.max = iso(maxDate); f.elements.taken_on.min = iso(minDate);
+  const f = $("photoForm"); f.elements.taken_month.max = iso(maxDate).slice(0, 7); f.elements.taken_month.min = iso(minDate).slice(0, 7);
   const grid = $("photoGrid"); grid.innerHTML = "";
   for (const ph of p.list) {
     const c = document.createElement("div"); c.className = "pcard" + (ph.expired ? " old" : "");
@@ -160,10 +161,12 @@ function renderPhotos(p) {
   try { if (me.verification) renderTrust(me); } catch {}
 }
 function checkExpired(p) {
-  if (p.expired > 0 || (p.count > 0 && p.fresh < 3)) {
-    $("expText").textContent = p.expired > 0 ? `${p.expired} of your photos ${p.expired > 1 ? "are" : "is"} older than 7 months. Recent photos keep introductions honest. Please replace ${p.expired > 1 ? "them" : "it"}.` : "Please add recent photos to continue.";
-    $("expiredModal").hidden = false;
-  }
+  const rule = " Please upload new recent photos: 3 to 5 in total, with at least one full-length.";
+  if (p.expired > 0) $("expText").textContent = `${p.expired} of your photos ${p.expired > 1 ? "were" : "was"} taken more than 7 months ago and can no longer be shown to anyone.` + rule;
+  else if (p.count > 0 && p.fresh < 3) $("expText").textContent = `You have ${p.fresh} recent photo${p.fresh === 1 ? "" : "s"}.` + rule;
+  else if (p.count > 0 && !p.full) $("expText").textContent = "You still need one full-length photo." + rule;
+  else return;
+  $("expiredModal").hidden = false;
 }
 $("expGo").addEventListener("click", () => { $("expiredModal").hidden = true; show("photos"); });
 $("backPage1").addEventListener("click", () => show("profile"));
@@ -172,13 +175,16 @@ $("photoForm").addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target, file = f.elements.file.files[0];
   if (!file) return say("photoStatus", "Please choose a photo", "err");
-  if (!f.elements.taken_on.value) return say("photoStatus", "Please enter the date it was taken", "err");
+  if (!$("monthRow").hidden && !f.elements.taken_month.value) return say("photoStatus", "Please choose the month and year", "err");
   say("photoStatus", "Uploading…");
-  const fd = new FormData(); fd.append("file", file); fd.append("kind", f.elements.kind.value); fd.append("taken_on", f.elements.taken_on.value);
+  const fd = new FormData(); fd.append("file", file); fd.append("kind", f.elements.kind.value); if (f.elements.taken_month.value) fd.append("taken_month", f.elements.taken_month.value);
   const res = await fetch("/api/photo", { method: "POST", body: fd, credentials: "same-origin" });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) return say("photoStatus", data.error || "Upload failed. Please try again.", "err");
-  f.reset(); say("photoStatus", "Photo added.", "ok"); me.photos = data; renderPhotos(data);
+  if (!res.ok) {
+    if (data.needs_date) $("monthRow").hidden = false;
+    return say("photoStatus", data.error || "Upload failed. Please try again.", "err");
+  }
+  f.reset(); $("monthRow").hidden = true; say("photoStatus", "Photo added.", "ok"); me.photos = data; renderPhotos(data);
 });
 
 $("profileForm").addEventListener("submit", async e => {

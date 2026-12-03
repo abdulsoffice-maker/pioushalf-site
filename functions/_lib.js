@@ -65,6 +65,13 @@ export function findContactInfo(text) {
     .replace(new RegExp(`\\b(${NUMWORDS})\\b`, "g"), w => W[w])
     .replace(/(\d)([\s._\-]*)o(?=[\s._\-]*\d)/g, "$10");
   if (/(\d[\s().\-_,*]*){8,}/.test(n)) return "a phone number";
+
+  // Partial numbers and "my no. ..." style hints: four or more spelled-out digits in a row, or a number cue followed by digits.
+  const strict = "zero|one|two|three|four|five|six|seven|eight|nine|sifar|shunya|teen|paanch|panch|chhe|saat|aath|nau|chaar";
+  if (new RegExp(`\\b(${strict})\\b([\\s.,\\-*_]+(${strict}|oh|\\d))\\b([\\s.,\\-*_]+(${strict}|oh|\\d))\\b([\\s.,\\-*_]+(${strict}|oh|\\d))\\b`, "i").test(t)) return "a phone number";
+  const cue = /\b(my|call|ring|phone|mobile|cell|contact|whatsapp)\b[^.\n]{0,12}\b(no|num|nos|number|nbr|nmbr|mob)\b\.?[\s:\-=is]{0,6}/i.exec(n);
+  if (cue) { const after = n.slice(cue.index + cue[0].length, cue.index + cue[0].length + 25); if (/\d[\s.\-]*\d[\s.\-]*\d/.test(after)) return "a phone number"; }
+  if (/\b(\d[\s.\-,*]*){5,7}\b/.test(n) && /\b(call|ring|phone|mobile|whatsapp|number|contact)\b/.test(n)) return "a phone number";
   return null;
 }
 

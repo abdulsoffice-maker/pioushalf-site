@@ -64,12 +64,15 @@ export async function onRequestPut({ request, env }) {
     const g = member.gender || b.gender;
     const chk = checkAnswers(b.answers, g);
     if (chk.error) return json({ error: chk.error, field: chk.field }, 422);
-    const next = JSON.stringify(chk.clean);
-    if (lockedAt && next !== old.answers) {
+    // Answers already locked can never change. Questions added later (not yet answered) may be answered once.
+    let prev = {}; try { prev = old.answers ? JSON.parse(old.answers) : {}; } catch {}
+    if (lockedAt && Object.keys(prev).some(k => chk.clean[k] !== prev[k])) {
       await audit(env, `member:${member.id}`, "answers_change_refused", "locked answers");
       return json({ error: "Your answers are locked so every member can trust them. If one is wrong, write to peace@pioushalf.com and our team will review it.", field: "answers", locked: true }, 409);
     }
+    const next = JSON.stringify({ ...prev, ...chk.clean });
     if (!lockedAt) { answersJson = next; lockedAt = new Date().toISOString(); await audit(env, `member:${member.id}`, "answers_locked", "questionnaire saved"); }
+    else if (next !== old.answers) { answersJson = next; await audit(env, `member:${member.id}`, "answers_added", "new questions answered"); }
     out_prayer = chk.clean.prayer;
   }
 
