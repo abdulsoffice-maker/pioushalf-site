@@ -108,7 +108,8 @@ function drawQuestions() {
     const sel = box.querySelector("select"); sel.name = "q_" + q.id; const had = !!answers[q.id]; sel.disabled = locked && had; if (locked && !had) sel.classList.add("newq");
     sel.add(new Option(opts.length ? "Choose an answer" : "Choose brother or sister above first", ""));
     for (const o of opts) sel.add(new Option(o, o));
-    sel.value = answers[q.id] && opts.includes(answers[q.id]) ? answers[q.id] : "";
+    if (answers[q.id] && !opts.includes(answers[q.id]) && q.id !== "marital") sel.add(new Option(answers[q.id], answers[q.id]));
+    sel.value = answers[q.id] || "";
     sel.addEventListener("change", () => { if (sel.value) answers[q.id] = sel.value; else delete answers[q.id]; });
     root.appendChild(box);
   }

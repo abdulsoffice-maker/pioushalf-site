@@ -4,7 +4,7 @@ export const QUESTIONS = [
   { id: "prayer", q: "My five daily prayers", o: ["On time, every day", "Most days on time", "Still building the habit"] },
   { id: "quran", q: "My relationship with the Qur'an", o: ["Hafiz / Hafiza", "Memorised 10 or more juz", "Memorised short surahs and read with tajweed", "Read it with meaning, not memorised", "Still learning to read"] },
   { id: "knowledge", q: "How I seek Islamic knowledge", o: ["Study with a qualified teacher", "Attend classes regularly", "Learn from books and lectures", "Just beginning"] },
-  { id: "sect", q: "My way", o: ["Sunni, following a madhhab", "Sunni, following Qur'an and authentic Sunnah directly", "Sufi-leaning Sunni", "Shia (Twelver)", "Ismaili / Bohra", "Ibadi", "Just a Muslim, no label", "Prefer to explain to my guardian"] },
+  { id: "sect", q: "My way", o: ["Sunni, following a madhhab", "Sunni, following Qur'an and authentic Sunnah directly", "Sufi-leaning Sunni", "Shia", "Ismaili / Bohra", "Ibadi", "Just a Muslim, no label", "Prefer to explain to my guardian"] },
   { id: "spouse_sect", q: "I would marry someone from", o: ["My own way only", "Any Sunni way", "Any Muslim who follows Qur'an and Sunnah", "Any Muslim, whatever their way"] },
   { id: "dress", q: "My dress and appearance", sister: ["Niqab", "Hijab at all times outside", "Hijab, still improving", "Still learning"], brother: ["Beard and Islamic dress", "Beard, modest dress", "Modest dress, no beard yet", "Still learning"] },
   { id: "earnings", q: "My income and dealings", o: ["Strictly halal, no interest", "Mostly halal, avoiding interest", "Working to clean it up"] },
@@ -18,6 +18,8 @@ export const QUESTIONS = [
   { id: "independent", q: "Managing a home and family on my own", o: ["Yes, fully independent", "Yes, with some help from family", "I would need family support"] },
   { id: "dowry", q: "Dowry and demands, before or after marriage", o: ["None in any form, before or after marriage", "I will never demand it", "My family follows dowry customs"] },
 ];
+// Wording used before; answers saved with it stay valid.
+export const LEGACY = { dress: ["Learning"] };
 export const MARITAL = ["Never married", "Divorced", "Widowed"];
 export const optionsFor = (q, gender) => q.o || (gender === "sister" ? q.sister : q.brother) || [...q.sister, ...q.brother];
 
@@ -26,7 +28,7 @@ export function checkAnswers(a, gender) {
   const clean = {};
   if (!a || typeof a !== "object") return { error: "Please answer every question", field: "answers" };
   for (const q of QUESTIONS) {
-    if (!optionsFor(q, gender).includes(a[q.id])) return { error: "Please answer: " + q.q, field: q.id };
+    if (!optionsFor(q, gender).includes(a[q.id]) && !(LEGACY[q.id] || []).includes(a[q.id])) return { error: "Please answer: " + q.q, field: q.id };
     clean[q.id] = a[q.id];
   }
   if (!MARITAL.includes(a.marital)) return { error: "Please choose your marital status", field: "marital" };
