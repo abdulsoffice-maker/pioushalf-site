@@ -28,6 +28,7 @@ LAUNCH_ENDS = "2027-07-04"
 # Merciful free windows (Hijri dates are approximate; move them if the moon is sighted a day early or late)
 FREE_WINDOWS = "2026-12-01|2027-03-10|Ramadan Merciful Offer;2027-05-07|2027-07-04|Dhul-Hijjah and Muharram Merciful Offer"
 EXPORT_NOTE = "Export of services under Letter of Undertaking (LUT), ARN AD271126020931C dated 19-11-2026. Zero-rated supply, no IGST charged."
+LINK_CHECK = "1"
 REQUIRE_MEMBERSHIP = "0"
 
 # Secrets (never commit). Set with: wrangler pages secret put NAME

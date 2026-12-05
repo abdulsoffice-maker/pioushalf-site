@@ -43,6 +43,9 @@ export async function onRequestPost({ request, env }) {
   for (const x of allPh) await env.BUCKET.delete(x.k);
   await env.DB.prepare(`DELETE FROM photos WHERE member_id = ?1`).bind(me.id).run();
   await env.DB.prepare(`DELETE FROM phones WHERE member_id = ?1`).bind(me.id).run();
+  await env.DB.prepare(`DELETE FROM wishlist WHERE member_id = ?1 OR target_id = ?1`).bind(me.id).run();
+  await env.DB.prepare(`DELETE FROM profile_views WHERE member_id = ?1 OR target_id = ?1`).bind(me.id).run();
+  await env.DB.prepare(`DELETE FROM profile_changes WHERE member_id = ?1`).bind(me.id).run();
   await env.DB.prepare(`DELETE FROM reviews WHERE member_id = ?1`).bind(me.id).run();
 
   // introductions end, rooms close

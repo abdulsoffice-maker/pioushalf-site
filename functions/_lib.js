@@ -48,13 +48,19 @@ const APPS = ["whatsapp", "telegram", "instagram", "insta", "snapchat", "faceboo
 const APP_RE = new RegExp("\\b(" + APPS.map(spaced).join("|") + ")\\b", "i");
 const CONTEXT_RE = /\b(id|number|no\.?|handle|dm|contact|add me|message me|msg me|reach me|call me|find me|username|profile|link)\b/i;
 
+// Also checks the text written backwards (letters reversed, or word order reversed), since people try "moc.liamg@name".
 export function findContactInfo(text) {
   const t = String(text || "");
+  return contactIn(t) || contactIn([...t].reverse().join("")) || contactIn(t.split(/\s+/).reverse().join(" "));
+}
+function contactIn(t) {
   if (!t.trim()) return null;
 
   if (/[a-z0-9._%+-]+\s*(@|\(at\)|\[at\]|\bat\b)\s*[a-z0-9-]+\s*(\.|\(dot\)|\[dot\]|\bdot\b)\s*[a-z]{2,}/i.test(t)) return "an email address";
   if (/\b(gmail|yahoo|hotmail|outlook|icloud|proton(mail)?|rediff(mail)?)\s*(\.|\(dot\)|\bdot\b)\s*(com|in|net|co)\b/i.test(t)) return "an email address";
   if (/[a-z0-9._-]{2,}@[a-z0-9]{2,}/i.test(t)) return "an email address or payment ID";
+  if (/\b(g[\s._-]*m[\s._-]*a[\s._-]*i[\s._-]*l|y[\s._-]*a[\s._-]*h[\s._-]*o[\s._-]*o|hotmail|outlook|icloud|protonmail)\b/i.test(t)) return "an email address";
+  if (/\bdot\s*(com|in|net|org)\b/i.test(t)) return "a website or email";
   if (/(https?:\/\/|www\.)\S+/i.test(t) || /\b[a-z0-9-]{2,}\.(com|in|net|org|me|io|co|app|xyz|info|link)\b/i.test(t)) return "a website or link";
   if (/(^|\s)@[a-z0-9_.]{3,}/i.test(t)) return "a social media handle";
   if (APP_RE.test(t) && CONTEXT_RE.test(t)) return "a social media contact";

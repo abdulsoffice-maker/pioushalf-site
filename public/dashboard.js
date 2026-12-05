@@ -103,6 +103,14 @@ document.querySelector("main").addEventListener("click", async e => {
     say("introStatus", "");
     loadIntros(); loadBrowse(true);
   }
+  if (d.view) openProfile(Number(d.view));
+  if (d.wish) {
+    const on = d.on === "1";
+    const r = await api(on ? "/api/wishlist?id=" + Number(d.wish) : "/api/wishlist", on ? "DELETE" : "POST", on ? undefined : { id: Number(d.wish) });
+    if (!r.ok) return say("browseStatus", r.data.error || "Could not update your wishlist", "err");
+    e.target.dataset.on = on ? "0" : "1"; e.target.textContent = on ? "♡ Save" : "♥ Saved"; e.target.setAttribute("aria-pressed", String(!on));
+    loadSide();
+  }
   if (d.send) {
     const card = e.target.closest(".pcard");
     card.querySelector(".sendbox").hidden = false;
@@ -125,14 +133,18 @@ document.querySelector("main").addEventListener("click", async e => {
   }
 });
 
+const where = p => [p.city, p.state, p.country].filter(Boolean).join(", ");
+const compatBadge = p => p.compat == null ? "" : `<span class="pill ok" title="How closely your answers match">${Number(p.compat)}% match</span>`;
 function card(p) {
   const status = p.interest_status && !["declined", "withdrawn"].includes(p.interest_status) ? STATUS_LABEL[p.interest_status] : null;
-  return `<article class="pcard">
+  return `<article class="mcard">
     <h3>${esc(p.display_name)}, ${esc(p.age)}</h3>
-    <p class="muted">${esc(meta(p))}</p>
-    <p class="small">${esc([p.religious_commitment, p.prayer_consistency && "Prayer: " + p.prayer_consistency].filter(Boolean).join(" · "))}</p>
-    <p><span class="pill ok">Trust ${Number(p.trust_score)} / 100</span></p>
+    <p class="muted">${esc(where(p) + (p.profession ? " · " + p.profession : ""))}</p>
+    <p class="small">${esc([p.marital, p.sect].filter(Boolean).join(" · "))}</p>
+    <p>${compatBadge(p)} <span class="pill">Trust ${Number(p.trust_score)} / 100</span></p>
     ${p.about ? `<p class="clamp">${esc(p.about)}</p>` : ""}
+    <p class="acts"><button class="btn navybtn small" data-view="${Number(p.id)}">View profile</button>
+      <button class="btn ghost-dark small" data-wish="${Number(p.id)}" data-on="${p.wished ? 1 : 0}" aria-pressed="${p.wished ? "true" : "false"}">${p.wished ? "♥ Saved" : "♡ Save"}</button></p>
     ${status ? `<p class="pill">${esc(status)}</p>` : `
       <button class="btn gold small" data-send="${Number(p.id)}">Send interest</button>
       <div class="sendbox form" hidden>
@@ -142,6 +154,46 @@ function card(p) {
       </div>`}
   </article>`;
 }
+
+// ---- side lists, wishlist, full profile ----
+const mini = p => `<li><button type="button" class="minibtn" data-view="${Number(p.id)}"><b>${esc(p.display_name)}, ${esc(p.age)}</b><span>${esc(where(p))}</span>${p.compat == null ? "" : `<i>${Number(p.compat)}%</i>`}</button></li>`;
+async function loadSide() {
+  const r = await api("/api/home"); if (!r.ok) return;
+  const fill = (id, list, empty) => { $(id).innerHTML = list.length ? list.map(mini).join("") : `<li class="muted">${empty}</li>`; };
+  fill("sideMatches", r.data.matches, "No matches yet. New members join every week, insha'Allah.");
+  fill("sideRecent", r.data.recent, "Profiles you open appear here.");
+  fill("sideWish", r.data.wishlist, "Tap the heart on a profile to save it.");
+}
+async function openProfile(id) {
+  const r = await api("/api/view?id=" + id);
+  if (!r.ok) { say("browseStatus", r.data.error || "Could not open the profile", "err"); return; }
+  const p = r.data.profile, A = p.answers || {};
+  const rows = [["Marital status", A.marital], ["My way", A.sect], ["Would marry someone from", A.spouse_sect], ["Five daily prayers", A.prayer], ["Qur'an", A.quran], ["Seeking knowledge", A.knowledge],
+    ["Dress", A.dress], ["Income", A.earnings], ["Smoking and intoxicants", A.habits], ["Temper and manners", A.manners], ["Forgiveness", A.forgiveness], ["Charity and service", A.social],
+    ["Working after marriage", A.work], ["Managing a home", A.independent], ["Dowry", A.dowry]].filter(x => x[1]);
+  const long = (t, v) => v ? `<h4>${t}</h4><p>${esc(v)}</p>` : "";
+  $("pmBody").innerHTML = `<h2 id="pmName">${esc(p.display_name)}, ${esc(p.age)}</h2><p class="muted">${esc(where(p))}${p.profession ? " · " + esc(p.profession) : ""}${p.education ? " · " + esc(p.education) : ""}</p>
+    <p>${compatBadge(p)} <span class="pill">Trust ${Number(p.trust_score)} / 100</span></p>
+    ${long("About", p.about)}${long("Interests", p.lifestyle_preferences)}${long("Looking for", p.marriage_preferences)}${long("Languages", p.languages)}
+    <ul class="rows">${rows.map(x => `<li><span>${esc(x[0])}</span><b>${esc(x[1])}</b></li>`).join("")}</ul>
+    <p class="muted small">Photos and contact details are shared only after both guardians approve an introduction.</p>
+    <p><button class="btn gold" data-close="1">Close</button></p>`;
+  $("profModal").hidden = false; $("pmBody").querySelector("button").focus();
+  loadSide();
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("profModal").hidden = true; });
+$("profModal").addEventListener("click", e => { if (e.target === $("profModal") || e.target.dataset.close) $("profModal").hidden = true; });
+(async function fillFilters() {
+  try {
+    const q = await (await fetch("/api/questions")).json();
+    const by = Object.fromEntries(q.questions.map(x => [x.id, x]));
+    document.querySelectorAll("select[data-q]").forEach(sel => {
+      const id = sel.dataset.q;
+      const opts = id === "marital" ? q.marital : (by[id].o || [...new Set([...(by[id].sister || []), ...(by[id].brother || [])])]);
+      for (const o of opts) sel.add(new Option(o, o));
+    });
+  } catch {}
+})();
 
 async function loadBrowse(reset) {
   if (reset) nextOffset = 0;
@@ -161,6 +213,7 @@ async function loadBrowse(reset) {
 }
 
 $("filterForm").addEventListener("submit", e => { e.preventDefault(); loadBrowse(true); });
+$("filterForm").addEventListener("reset", () => setTimeout(() => loadBrowse(true), 0));
 $("moreBtn").addEventListener("click", () => loadBrowse(false));
 $("deleteForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -182,7 +235,7 @@ $("logoutBtn").addEventListener("click", signOut);
   renderGuardians();
   renderChecklist();
   loadIntros();
-  loadBrowse(true);
+  loadBrowse(true); loadSide();
 })();
 
 $("reviewForm").addEventListener("submit", async e => {

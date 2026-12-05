@@ -1,5 +1,5 @@
 // Admin screens. Every call is checked again on the server, so hiding a tab here is only for tidiness.
-const TABS = ["Overview", "Members", "Safety", "Verifications", "Orders", "Reviews", "Support", "Errors", "Audit"];
+const TABS = ["Overview", "Members", "Safety", "Verifications", "Orders", "Reviews", "Changes", "Support", "Errors", "Audit"];
 const inr = p => "₹" + (p / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const view = () => $("view");
 let current = "Overview";
@@ -53,6 +53,13 @@ const screens = {
       <td><button class="btn small ghost-dark" data-edit="${v.id}">Edit text</button> <button class="btn small gold" data-rv="${v.id}|approve">Publish</button> <button class="btn small navybtn" data-rv="${v.id}|reject">Hide</button></td></tr>`);
     return `<h2>Member reviews</h2><p class="muted">Publish only genuine, respectful reviews. You may correct spelling or grammar with Edit text (keep the meaning). Nothing is shown until you approve it.</p><p class="status" id="adminMsg" role="status"></p>${table(["When", "Stars", "Review", "Shown as", ""], rows)}`;
   },
+  async Changes() {
+    const r = await api("/api/admin/changes"); if (!r.ok) return `<p class="status err">Could not load.</p>`;
+    const names = { display_name: "Name", age: "Age", country: "Country", education: "Education", profession: "Profession" };
+    const rows = r.data.changes.map(c => `<tr>${td(c.created_at)}${td(c.name || "Member " + c.member_id)}${td(names[c.field] || c.field)}${td(c.old_value)}${td(c.new_value)}
+      <td><button class="btn small gold" data-ch="${c.id}|approve">Approve</button> <button class="btn small navybtn" data-ch="${c.id}|reject">Reject</button></td></tr>`);
+    return `<h2>Profile changes</h2><p class="muted">Members may edit their written details freely. A change to name, age, country, education or profession waits here. Compare it with the identity document if in doubt.</p><p class="status" id="adminMsg" role="status"></p>${table(["When", "Member", "Field", "Was", "Wants", ""], rows)}`;
+  },
   async Support() {
     const r = await api("/api/admin/tickets?status=open"); if (!r.ok) return `<p class="status err">Could not load.</p>`;
     const rows = r.data.tickets.map(t => `<tr>${td(t.created_at)}${td(t.name)}<td><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></td>${td(t.message)}<td><button class="btn small navybtn" data-t="${t.id}">Close</button></td></tr>`);
@@ -86,12 +93,13 @@ view().addEventListener("click", async e => {
     const x = await api("/api/admin/reviews", "POST", { id: +id, action: "edit", body: text });
     if (x.ok) await open(current); else say("adminMsg", x.data.error || "Could not save", "err"); return;
   }
-  const b = e.target.closest("button[data-mid],button[data-flag],button[data-v],button[data-t],button[data-err],button[data-rv]"); if (!b) return;
+  const b = e.target.closest("button[data-mid],button[data-flag],button[data-v],button[data-t],button[data-err],button[data-rv],button[data-ch]"); if (!b) return;
   let r;
   if (b.dataset.mid) r = await api("/api/admin/members", "POST", { id: +b.dataset.mid, status: b.dataset.to });
   else if (b.dataset.flag) r = await api("/api/admin/flags", "POST", { id: +b.dataset.flag });
   else if (b.dataset.err) r = await api("/api/admin/errors", "POST", b.dataset.err === "all" ? { all: true } : { id: +b.dataset.err });
   else if (b.dataset.rv) { const [i, a] = b.dataset.rv.split("|"); r = await api("/api/admin/reviews", "POST", { id: +i, action: a }); }
+  else if (b.dataset.ch) { const [i, a] = b.dataset.ch.split("|"); r = await api("/api/admin/changes", "POST", { id: +i, decision: a }); }
   else if (b.dataset.t) r = await api("/api/admin/tickets", "POST", { id: +b.dataset.t, status: "closed" });
   else { const [m, l, d] = b.dataset.v.split("|"); r = await api("/api/admin/verifications", "POST", { member_id: +m, level: l, decision: d }); }
   if (r.ok) await open(current); else say("adminMsg", r.data.error || "Failed", "err");

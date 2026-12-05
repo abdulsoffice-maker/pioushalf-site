@@ -18,9 +18,51 @@
   <button class="btn ghost-dark small" id="logoutBtn">Sign out</button>
 </header>
 
-<main class="join dash">
+<main class="join dash wide-dash">
   <h1 id="hello">Assalamu alaikum</h1>
   <p class="muted" id="trustLine"></p>
+
+  <div class="finder" id="finder">
+    <aside class="fcol" aria-label="Search">
+      <form id="filterForm" class="form fform" novalidate>
+        <h2 id="bTitle">Find a spouse</h2>
+        <label>Sort by<select name="sort"><option value="best">Best match</option><option value="new">Newest</option><option value="trust">Highest trust</option></select></label>
+        <label>Where<select name="near"><option value="">Anywhere</option><option value="city">Same city as me</option><option value="state">Same state as me</option><option value="country">Same country as me</option></select></label>
+        <div class="two-col"><label>Min age<input name="min_age" type="number" min="18" max="80" inputmode="numeric"></label><label>Max age<input name="max_age" type="number" min="18" max="80" inputmode="numeric"></label></div>
+        <label>Marital status<select name="marital" data-q="marital"><option value="">Any</option></select></label>
+        <label>Compatibility<select name="min_compat"><option value="0">Any</option><option value="50">50% or more</option><option value="60">60% or more</option><option value="70">70% or more</option><option value="80">80% or more</option></select></label>
+        <details class="adv"><summary>Advanced search</summary>
+          <label>Country<input name="country" maxlength="60"></label>
+          <label>State<input name="state" maxlength="60"></label>
+          <label>City<input name="city" maxlength="60"></label>
+          <label>My way<select name="sect" data-q="sect"><option value="">Any</option></select></label>
+          <label>Five daily prayers<select name="prayer" data-q="prayer"><option value="">Any</option></select></label>
+          <label>Qur'an<select name="quran" data-q="quran"><option value="">Any</option></select></label>
+          <label>Dress and appearance<select name="dress" data-q="dress"><option value="">Any</option></select></label>
+          <label>Smoking and intoxicants<select name="habits" data-q="habits"><option value="">Any</option></select></label>
+          <label>Working after marriage<select name="work" data-q="work"><option value="">Any</option></select></label>
+          <label>Dowry<select name="dowry" data-q="dowry"><option value="">Any</option></select></label>
+          <label>Profession<input name="profession" maxlength="60"></label>
+          <label>Education<input name="education" maxlength="60"></label>
+          <label>Language<input name="language" maxlength="60"></label>
+          <label>Minimum trust score<select name="min_trust"><option value="0">Any</option><option value="40">40+</option><option value="60">60+</option><option value="80">80+</option></select></label>
+        </details>
+        <button class="btn navybtn" type="submit">Search</button> <button class="linkbtn" type="reset" id="resetBtn">Clear</button>
+      </form>
+    </aside>
+    <section class="rcol" aria-label="Results">
+      <p class="muted">Only guardian-verified profiles are shown, ranked by how closely your answers match. No photos or contact details here.</p>
+      <p class="status" id="browseStatus" role="status"></p>
+      <div class="grid" id="results"></div>
+      <button class="btn ghost-dark" id="moreBtn" hidden>Show more</button>
+    </section>
+    <aside class="scol" aria-label="Quick lists">
+      <section class="side"><h3>Best matches</h3><ul class="mini" id="sideMatches"><li class="muted">Complete your profile to see matches.</li></ul></section>
+      <section class="side"><h3>Recently viewed</h3><ul class="mini" id="sideRecent"><li class="muted">Profiles you open appear here.</li></ul></section>
+      <section class="side"><h3>My wishlist</h3><ul class="mini" id="sideWish"><li class="muted">Tap the heart on a profile to save it.</li></ul></section>
+    </aside>
+  </div>
+  <div class="modal" id="profModal" role="dialog" aria-modal="true" aria-labelledby="pmName" hidden><div class="modal-card pm" id="pmBody"></div></div>
 
   <section class="panel wide checklist" id="checklist" aria-labelledby="clTitle">
     <h2 id="clTitle">Getting started</h2>
@@ -56,22 +98,6 @@
     <p class="status" id="introStatus" role="status"></p>
   </section>
 
-  <section class="panel wide" aria-labelledby="bTitle">
-    <h2 id="bTitle">Find a spouse</h2>
-    <p class="muted">Only guardian-verified profiles are shown. There are no photos or contact details here.</p>
-    <form id="filterForm" class="form filters" novalidate>
-      <label>Min age<input name="min_age" type="number" min="18" max="80"></label>
-      <label>Max age<input name="max_age" type="number" min="18" max="80"></label>
-      <label>Country<input name="country" maxlength="60"></label>
-      <label>Min trust score
-        <select name="min_trust"><option value="0">Any</option><option value="40">40+</option><option value="60">60+</option><option value="80">80+</option></select>
-      </label>
-      <button class="btn navybtn" type="submit">Search</button>
-    </form>
-    <div class="grid" id="results"></div>
-    <button class="btn ghost-dark" id="moreBtn" hidden>Show more</button>
-    <p class="status" id="browseStatus" role="status"></p>
-  </section>
   <section class="panel wide" aria-labelledby="rvTitle">
     <h2 id="rvTitle">Share your experience</h2>
     <p class="muted">Members can leave an honest review. It is shown on our home page only after our team approves it. Please do not include phone numbers, emails or links.</p>

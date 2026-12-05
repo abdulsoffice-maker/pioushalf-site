@@ -52,6 +52,15 @@
   </section>
 
   <!-- Page 1 of 2: about you -->
+  <section id="stepView" class="panel wide" hidden>
+    <p class="pagetag">My profile</p>
+    <h1 id="viewName">My profile</h1>
+    <p class="banner" id="viewNote" hidden></p>
+    <div id="viewBody"></div>
+    <p class="muted small">Your answers to the questions are locked so every member can trust them. You can edit your written details and links at any time. A change to your name, age, country, education or profession is checked by our team before it shows.</p>
+    <p><button class="btn gold big" type="button" id="editBtn">Edit my profile</button> <button class="btn navybtn" type="button" id="viewPhotos">My photos and verification</button> <a class="btn ghost-dark" href="/dashboard.html">Go to dashboard</a></p>
+  </section>
+
   <section id="stepProfile" class="panel wide" hidden>
     <p class="pagetag">Page 1 of 2</p>
     <h1>About you</h1>
@@ -65,6 +74,7 @@
         <label>First name or initials<input name="display_name" maxlength="40" required></label>
         <label>Age<input name="age" type="number" min="18" max="80" required inputmode="numeric"></label>
         <label>City<input name="city" maxlength="60"></label>
+        <label>State<input name="state" maxlength="60"></label>
         <label>Country<input name="country" maxlength="60"></label>
         <label>Languages<input name="languages" maxlength="120" placeholder="Urdu, English, Arabic"></label>
         <label>Profession<input name="profession" maxlength="80"></label>

@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
-const steps = { email: $("stepEmail"), code: $("stepCode"), profile: $("stepProfile"), photos: $("stepPhotos") };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+const steps = { view: $("stepView"), email: $("stepEmail"), code: $("stepCode"), profile: $("stepProfile"), photos: $("stepPhotos") };
 let email = "";
 const next = (() => {
   const n = new URLSearchParams(location.search).get("next");
@@ -8,7 +9,7 @@ const next = (() => {
 
 function show(name) {
   Object.entries(steps).forEach(([k, el]) => el.hidden = k !== name);
-  $("logoutBtn").hidden = name !== "profile" && name !== "photos";
+  $("logoutBtn").hidden = !["profile", "photos", "view"].includes(name);
   window.scrollTo(0, 0);
 }
 function say(id, msg, cls) { const el = $(id); el.textContent = msg || ""; el.className = "status " + (cls || ""); }
@@ -40,7 +41,7 @@ $("codeForm").addEventListener("submit", async e => {
   const r = await api("/api/auth/verify", "POST", { email, code: e.target.code.value.trim() });
   if (!r.ok) return say("codeStatus", r.data.error || "Could not verify the code", "err");
   say("codeStatus", "");
-  loadProfile();
+  loadProfile(true);
 });
 
 const LEVEL_NAMES = { email: "Email", mobile: "Mobile", identity: "Identity", photo: "Photo", guardian: "Guardian", social: "Social profile" };
@@ -117,11 +118,14 @@ function drawQuestions() {
   $("newQNote").hidden = !(locked && list.some(q => !answers[q.id]));
 }
 
-async function loadProfile() {
+let editing = false, viewNote = "";
+async function loadProfile(fromLogin) {
   const r = await api("/api/me", "GET");
   if (!r.ok) return show("email");
   const d = r.data; me = d;
   if (next) { location.href = next; return; }
+  const complete = !!(d.profile && d.profile.display_name && d.profile.answers_locked_at);
+  if (complete && fromLogin) { location.href = "/dashboard.html"; return; }
   await loadQs();
   const f = $("profileForm");
   if (d.profile) for (const [k, v] of Object.entries(d.profile)) if (f.elements[k] && v != null) f.elements[k].value = v;
@@ -131,13 +135,31 @@ async function loadProfile() {
   try { answers = d.profile && d.profile.answers ? JSON.parse(d.profile.answers) : answers; } catch {}
   locked = !!(d.profile && d.profile.answers_locked_at);
   drawQuestions();
-  if (locked) { const b = f.querySelector("button[type=submit]"); b.textContent = "Save and continue to photos"; }
+  if (locked) { const b = f.querySelector("button[type=submit]"); b.textContent = editing ? "Save changes" : "Save and continue to photos"; }
   renderTrust(d);
   $("photoPrivacy").value = (d.profile && d.profile.photo_privacy) || "guardian_approved";
   renderPhotos(d.photos);
-  show("profile"); window.dispatchEvent(new Event("who:refresh"));
-  if (locked) checkExpired(d.photos);
+  window.dispatchEvent(new Event("who:refresh"));
+  const showTrust = location.hash === "#trust";
+  if (complete && !editing) {
+    renderView(d);
+    if (showTrust) show("photos"); else show("view");
+    checkExpired(d.photos);
+  } else if (showTrust && complete) { show("photos"); checkExpired(d.photos); }
+  else { show("profile"); if (locked) checkExpired(d.photos); }
 }
+
+function renderView(d) {
+  const p = d.profile, A = (() => { try { return JSON.parse(p.answers || "{}"); } catch { return {}; } })();
+  $("viewName").textContent = `${p.display_name}, ${p.age}`;
+  const place = [p.city, p.state, p.country].filter(Boolean).join(", ");
+  const rows = [["Lives in", place], ["Profession", p.profession], ["Education", p.education], ["Languages", p.languages], ["Marital status", A.marital], ["My way", A.sect], ["Five daily prayers", A.prayer], ["Qur'an", A.quran], ["Dress", A.dress], ["Working after marriage", A.work]].filter(x => x[1]);
+  const long = (t, v) => v ? `<h3>${t}</h3><p>${esc(v)}</p>` : "";
+  $("viewBody").innerHTML = `<ul class="rows">${rows.map(x => `<li><span>${esc(x[0])}</span><b>${esc(x[1])}</b></li>`).join("")}</ul>${long("About me", p.about)}${long("My interests", p.lifestyle_preferences)}${long("What I seek in a spouse", p.marriage_preferences)}<p class="muted">Trust score: <b>${Number(d.trust_score)} / 100</b></p>`;
+  $("viewNote").hidden = !viewNote; $("viewNote").textContent = viewNote;
+}
+$("editBtn").addEventListener("click", () => { editing = true; viewNote = ""; loadProfile(); });
+$("viewPhotos").addEventListener("click", () => { show("photos"); });
 
 // ---- photos ----
 const maxDate = new Date(); const minDate = new Date(); minDate.setMonth(minDate.getMonth() - 7);
@@ -170,7 +192,7 @@ function checkExpired(p) {
   $("expiredModal").hidden = false;
 }
 $("expGo").addEventListener("click", () => { $("expiredModal").hidden = true; show("photos"); });
-$("backPage1").addEventListener("click", () => show("profile"));
+$("backPage1").addEventListener("click", () => { editing = false; loadProfile(); });
 $("photoPrivacy").addEventListener("change", async e => { await api("/api/profile", "PUT", { photo_privacy: e.target.value }); });
 $("photoForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -206,7 +228,11 @@ $("profileForm").addEventListener("submit", async e => {
     return;
   }
   say("profileStatus", "");
-  await loadProfile(); window.dispatchEvent(new Event("who:refresh")); show("photos"); checkExpired(me.photos);
+  const wasEdit = editing; editing = false;
+  const names = { display_name: "name", age: "age", country: "country", education: "education", profession: "profession" };
+  viewNote = wasEdit ? "Saved." + (r.data.pending && r.data.pending.length ? " Your change to " + r.data.pending.map(x => names[x]).join(", ") + " is waiting for our team to approve it. Until then your earlier details stay." : "") : "";
+  await loadProfile(); window.dispatchEvent(new Event("who:refresh"));
+  if (!wasEdit) { show("photos"); checkExpired(me.photos); }
 });
 
 $("logoutBtn").addEventListener("click", async () => { await api("/api/auth/logout", "POST"); location.href = "/goodbye.html"; });

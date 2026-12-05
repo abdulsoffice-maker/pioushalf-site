@@ -296,3 +296,25 @@ header.nav .navlinks{display:flex;gap:10px;align-items:center}
 .guide-wa .wa{display:flex;flex-wrap:wrap;gap:10px}
 textarea::placeholder,input::placeholder{color:#8a8f98;font-weight:400}
 .qsel.newq{border-color:#d4af37;box-shadow:0 0 0 2px #f3e3a8}
+
+/* dashboard finder: search on the left, results in the middle, quick lists on the right */
+.join.wide-dash{max-width:1360px}
+.finder{display:grid;grid-template-columns:270px minmax(0,1fr) 280px;gap:20px;align-items:start;margin:8px 0 28px}
+.fcol,.scol{position:sticky;top:90px;max-height:calc(100vh - 110px);overflow:auto}
+.fform,.side{background:var(--pearl);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:10px}
+.fform h2{margin:0;font-size:1.25rem}.fform label{display:grid;gap:4px;font-size:.88rem;font-weight:500}
+.fform select,.fform input{padding:10px 11px;border:1px solid #cfc9b9;border-radius:10px;font:inherit;background:#fff;min-width:0;width:100%}
+.fform .two-col{grid-template-columns:1fr 1fr;gap:8px}
+.adv{display:grid;gap:10px}.adv summary{cursor:pointer;font-weight:600;padding:6px 0}.adv label{margin-top:8px}
+.rcol .grid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.mcard{border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--pearl);display:grid;gap:6px;align-content:start}
+.mcard h3{margin:0;font-size:1.15rem}.mcard p{margin:0}.mcard .acts{display:flex;gap:8px;flex-wrap:wrap}
+.side{margin-bottom:14px}.side h3{margin:0;font-size:1.05rem}
+.mini{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.minibtn{width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 11px;font:inherit;cursor:pointer}
+.minibtn span{grid-column:1;font-size:.82rem;color:#5b6470}.minibtn i{grid-row:1/3;grid-column:2;font-style:normal;font-weight:700;color:#1f7a4a;align-self:center}
+.minibtn:hover,.minibtn:focus-visible{border-color:#d4af37}
+.pm{width:min(560px,100%);max-height:90vh;overflow:auto}.pm h4{margin:.6em 0 .1em}.pm p{margin:0}
+.pm .rows li{display:flex;justify-content:space-between;gap:12px}
+@media (max-width:1100px){.finder{grid-template-columns:240px minmax(0,1fr)}.scol{grid-column:1/-1;position:static;max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.scol .side{margin:0}}
+@media (max-width:760px){.finder{grid-template-columns:1fr}.fcol{position:static;max-height:none}}

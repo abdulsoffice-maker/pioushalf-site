@@ -106,6 +106,7 @@ CREATE TABLE IF NOT EXISTS profiles (
   photo_r2_key TEXT,
   answers TEXT,            -- JSON of the character questionnaire, locked once saved
   answers_locked_at TEXT,
+  state TEXT,
   social_links TEXT,       -- JSON {instagram, facebook, linkedin}; shown only after both guardians unlock contacts
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -268,3 +269,7 @@ CREATE TABLE IF NOT EXISTS phones (
   phone_hash TEXT NOT NULL UNIQUE,
   verified_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS wishlist (member_id INTEGER NOT NULL, target_id INTEGER NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (member_id, target_id));
+CREATE TABLE IF NOT EXISTS profile_views (member_id INTEGER NOT NULL, target_id INTEGER NOT NULL, viewed_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (member_id, target_id));
+CREATE TABLE IF NOT EXISTS profile_changes (id INTEGER PRIMARY KEY AUTOINCREMENT, member_id INTEGER NOT NULL, field TEXT NOT NULL, old_value TEXT, new_value TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT (datetime('now')), decided_at TEXT, decided_by TEXT);
