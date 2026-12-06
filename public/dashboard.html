@@ -14,7 +14,7 @@
 <body>
 <header class="nav">
   <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="" width="48" height="48"><span class="wm"><i class="p">Pious</i><i class="h">Half</i></span></a>
-  <nav aria-label="Account"><a href="/join.html">My profile</a><a href="/rooms.html">Discussion rooms</a></nav>
+  <nav aria-label="Account"><a href="/join.html?view=1">My profile</a><a href="/rooms.html">Discussion rooms</a></nav>
   <button class="btn ghost-dark small" id="logoutBtn">Sign out</button>
 </header>
 
@@ -59,10 +59,9 @@
     <aside class="scol" aria-label="Quick lists">
       <section class="side"><h3>Best matches</h3><ul class="mini" id="sideMatches"><li class="muted">Complete your profile to see matches.</li></ul></section>
       <section class="side"><h3>Recently viewed</h3><ul class="mini" id="sideRecent"><li class="muted">Profiles you open appear here.</li></ul></section>
-      <section class="side"><h3>My wishlist</h3><ul class="mini" id="sideWish"><li class="muted">Tap the heart on a profile to save it.</li></ul></section>
+      <section class="side"><h3>My wishlist</h3><ul class="mini" id="sideWish"><li class="muted">Tap the heart on a profile to save it.</li></ul><a class="seeall" href="/wishlist.html">See my whole wishlist</a></section>
     </aside>
   </div>
-  <div class="modal" id="profModal" role="dialog" aria-modal="true" aria-labelledby="pmName" hidden><div class="modal-card pm" id="pmBody"></div></div>
 
   <section class="panel wide checklist" id="checklist" aria-labelledby="clTitle">
     <h2 id="clTitle">Getting started</h2>

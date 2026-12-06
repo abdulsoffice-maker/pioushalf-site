@@ -28,7 +28,9 @@ function renderChecklist() {
     step("Guardian accepts", "They have 7 days to accept your invitation.", gActive ? "done" : g.length ? "wait" : "todo", "#gTitle", "See invitation"),
     step("Verify your identity", me.member.gender === "sister" ? "Free. Upload an ID. It is deleted once checked." : "Upload an ID. It is deleted once we decide.", idv === "verified" ? "done" : idv === "pending" ? "wait" : "todo", "/join.html#trust", "Upload ID"),
     step("Verify your photos", "We check the photos you uploaded are genuine and recent.", pv === "verified" ? "done" : pv === "pending" ? "wait" : "todo", "/join.html#trust", "Submit photos"),
-    step("Choose a membership", "Pick a plan when you are ready to send interest.", "todo", "/plans.html", "See plans"),
+    me.membership && me.membership.active
+      ? step("Membership active", `Your plan runs until ${me.membership.ends}. JazakAllah khair.`, "done")
+      : step("Choose a membership", "Pick a plan when you are ready to send interest.", "todo", "/plans.html", "See plans"),
   ];
   const done = items.filter(i => i.state === "done").length, pct = Math.round(done / items.length * 100);
   $("clBar").setAttribute("aria-valuenow", pct); $("clBar").firstElementChild.style.width = pct + "%";
@@ -51,7 +53,7 @@ function photoNudge() {
   const p = me.photos; if (!p || !me.profile || document.getElementById("photoNudge")) return;
   if (p.expired > 0 || p.fresh < 3 || !p.full) {
     const d = document.createElement("div"); d.className = "modal"; d.id = "photoNudge"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
-    d.innerHTML = '<div class="modal-card"><h2>Please refresh your photos</h2><p></p><a class="btn gold big" href="/join.html">Update photos now</a></div>';
+    d.innerHTML = '<div class="modal-card"><h2>Please refresh your photos</h2><p></p><a class="btn gold big" href="/join.html#trust">Update photos now</a></div>';
     d.querySelector("p").textContent = p.expired > 0 ? "Some of your photos are older than 7 months. Please replace them so introductions stay honest." : "Please add 3 to 5 recent photos, including one full-length, to continue.";
     document.body.appendChild(d);
   }
@@ -103,7 +105,6 @@ document.querySelector("main").addEventListener("click", async e => {
     say("introStatus", "");
     loadIntros(); loadBrowse(true);
   }
-  if (d.view) openProfile(Number(d.view));
   if (d.wish) {
     const on = d.on === "1";
     const r = await api(on ? "/api/wishlist?id=" + Number(d.wish) : "/api/wishlist", on ? "DELETE" : "POST", on ? undefined : { id: Number(d.wish) });
@@ -143,7 +144,7 @@ function card(p) {
     <p class="small">${esc([p.marital, p.sect].filter(Boolean).join(" · "))}</p>
     <p>${compatBadge(p)} <span class="pill">Trust ${Number(p.trust_score)} / 100</span></p>
     ${p.about ? `<p class="clamp">${esc(p.about)}</p>` : ""}
-    <p class="acts"><button class="btn navybtn small" data-view="${Number(p.id)}">View profile</button>
+    <p class="acts"><a class="btn navybtn small" href="/profile.html?id=${Number(p.id)}">View profile</a>
       <button class="btn ghost-dark small" data-wish="${Number(p.id)}" data-on="${p.wished ? 1 : 0}" aria-pressed="${p.wished ? "true" : "false"}">${p.wished ? "♥ Saved" : "♡ Save"}</button></p>
     ${status ? `<p class="pill">${esc(status)}</p>` : `
       <button class="btn gold small" data-send="${Number(p.id)}">Send interest</button>
@@ -156,7 +157,7 @@ function card(p) {
 }
 
 // ---- side lists, wishlist, full profile ----
-const mini = p => `<li><button type="button" class="minibtn" data-view="${Number(p.id)}"><b>${esc(p.display_name)}, ${esc(p.age)}</b><span>${esc(where(p))}</span>${p.compat == null ? "" : `<i>${Number(p.compat)}%</i>`}</button></li>`;
+const mini = p => `<li><a class="minibtn" href="/profile.html?id=${Number(p.id)}"><b>${esc(p.display_name)}, ${esc(p.age)}</b><span>${esc(where(p))}</span>${p.compat == null ? "" : `<i>${Number(p.compat)}%</i>`}</a></li>`;
 async function loadSide() {
   const r = await api("/api/home"); if (!r.ok) return;
   const fill = (id, list, empty) => { $(id).innerHTML = list.length ? list.map(mini).join("") : `<li class="muted">${empty}</li>`; };
@@ -164,25 +165,6 @@ async function loadSide() {
   fill("sideRecent", r.data.recent, "Profiles you open appear here.");
   fill("sideWish", r.data.wishlist, "Tap the heart on a profile to save it.");
 }
-async function openProfile(id) {
-  const r = await api("/api/view?id=" + id);
-  if (!r.ok) { say("browseStatus", r.data.error || "Could not open the profile", "err"); return; }
-  const p = r.data.profile, A = p.answers || {};
-  const rows = [["Marital status", A.marital], ["My way", A.sect], ["Would marry someone from", A.spouse_sect], ["Five daily prayers", A.prayer], ["Qur'an", A.quran], ["Seeking knowledge", A.knowledge],
-    ["Dress", A.dress], ["Income", A.earnings], ["Smoking and intoxicants", A.habits], ["Temper and manners", A.manners], ["Forgiveness", A.forgiveness], ["Charity and service", A.social],
-    ["Working after marriage", A.work], ["Managing a home", A.independent], ["Dowry", A.dowry]].filter(x => x[1]);
-  const long = (t, v) => v ? `<h4>${t}</h4><p>${esc(v)}</p>` : "";
-  $("pmBody").innerHTML = `<h2 id="pmName">${esc(p.display_name)}, ${esc(p.age)}</h2><p class="muted">${esc(where(p))}${p.profession ? " · " + esc(p.profession) : ""}${p.education ? " · " + esc(p.education) : ""}</p>
-    <p>${compatBadge(p)} <span class="pill">Trust ${Number(p.trust_score)} / 100</span></p>
-    ${long("About", p.about)}${long("Interests", p.lifestyle_preferences)}${long("Looking for", p.marriage_preferences)}${long("Languages", p.languages)}
-    <ul class="rows">${rows.map(x => `<li><span>${esc(x[0])}</span><b>${esc(x[1])}</b></li>`).join("")}</ul>
-    <p class="muted small">Photos and contact details are shared only after both guardians approve an introduction.</p>
-    <p><button class="btn gold" data-close="1">Close</button></p>`;
-  $("profModal").hidden = false; $("pmBody").querySelector("button").focus();
-  loadSide();
-}
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("profModal").hidden = true; });
-$("profModal").addEventListener("click", e => { if (e.target === $("profModal") || e.target.dataset.close) $("profModal").hidden = true; });
 (async function fillFilters() {
   try {
     const q = await (await fetch("/api/questions")).json();

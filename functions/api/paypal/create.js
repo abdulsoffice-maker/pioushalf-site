@@ -1,5 +1,6 @@
 // POST /api/paypal/create { plan, name, email, country, sister }  -> creates a PayPal order (USD) and the pending order here.
 import { PLANS_USD, paypalBase, paypalToken } from "../../_paypal.js";
+import { getMember } from "../../_lib.js";
 import { launchStatus, sisterEligible, discountFor } from "../../_plans.js";
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json" } });
 
@@ -7,13 +8,14 @@ export async function onRequestPost({ request, env, fetchFn = fetch }) {
   let b;
   try { b = await request.json(); } catch { return json({ error: "Invalid request" }, 400); }
   const plan = PLANS_USD[b.plan];
-  const email = String(b.email || "").trim().toLowerCase();
+  const acct = await getMember(request, env);
+  const email = acct ? String(acct.email).toLowerCase() : String(b.email || "").trim().toLowerCase();
   const name = String(b.name || "").trim(), country = String(b.country || "").trim();
   if (!plan || name.length < 2 || !/^\S+@\S+\.\S+$/.test(email) || country.length < 2) return json({ error: "Please complete all required fields" }, 400);
   if (plan && plan.limited && !(await launchStatus(env)).open) return json({ error: "The Merciful Offer has closed. Please check back for new prices." }, 409);
   if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET) return json({ error: "PayPal is not switched on yet" }, 503);
 
-  const disc = discountFor(b.plan, await sisterEligible(request, env), b.email);
+  const disc = discountFor(b.plan, await sisterEligible(request, env), email);
   const cents = disc ? plan.cents / 2 : plan.cents;
   let token, order;
   try {

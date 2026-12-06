@@ -15,7 +15,13 @@ export async function onRequestGet({ request, env }) {
     `SELECT id, name, relationship, status, invited_at FROM guardians WHERE member_id = ?1 AND status != 'removed' ORDER BY id`
   ).bind(member.id).all();
 
+  const mem = await env.DB.prepare(
+    `SELECT o.plan, o.membership_end FROM orders o JOIN customers c ON c.id = o.customer_id
+     WHERE c.email = ?1 AND o.status = 'paid' AND o.membership_end >= date('now') ORDER BY o.membership_end DESC LIMIT 1`
+  ).bind(String(member.email).toLowerCase()).first();
+
   return json({
+    membership: mem ? { active: true, plan: mem.plan, ends: mem.membership_end } : { active: false },
     guardians,
     is_admin: isAdmin(member, env),
     member: { id: member.id, email: member.email, gender: member.gender, role: member.role },

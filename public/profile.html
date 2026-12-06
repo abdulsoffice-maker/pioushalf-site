@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile | PiousHalf</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="" width="48" height="48"><span class="wm"><i class="p">Pious</i><i class="h">Half</i></span></a>
+  <nav aria-label="Account"><a href="/join.html">My profile</a><a href="/rooms.html">Discussion rooms</a></nav>
+  <button class="btn ghost-dark small" id="logoutBtn">Sign out</button>
+</header>
+
+<main class="join profile-page" id="pp">
+  <p><a class="linkbtn" href="/dashboard.html">&larr; Back to search</a></p>
+  <p class="status" id="ppStatus" role="status"></p>
+  <article id="ppBody" hidden>
+    <section class="pp-hero">
+      <div class="pp-photos" id="ppPhotos" aria-label="Photographs"></div>
+      <div class="pp-head">
+        <h1 id="ppName"></h1>
+        <p class="muted" id="ppPlace"></p>
+        <p id="ppBadges"></p>
+        <p class="acts"><button class="btn ghost-dark" id="ppWish" type="button" aria-pressed="false">&#9825; Save to wishlist</button>
+          <a class="btn gold" href="#interest" id="ppGoSend">Show interest</a></p>
+        <p class="pill" id="ppState" hidden></p>
+      </div>
+    </section>
+    <section class="pp-sec"><div id="ppLong"></div></section>
+    <section class="pp-sec"><h2>Her or his answers</h2><ul class="rows" id="ppRows"></ul></section>
+    <section class="pp-sec" id="interest"><h2>Show interest</h2>
+      <p class="muted">Your guardian reviews first, then their guardian, then they decide. No contact details are shared before both guardians approve.</p>
+      <div id="ppSend" class="form">
+        <label>A short, respectful note (optional)<textarea id="ppNote" rows="4" maxlength="400" placeholder="Example: Assalamu alaikum. I read your profile and our families may be a good match, insha'Allah."></textarea></label>
+        <button class="btn gold big" id="ppSendBtn" type="button">Send interest</button>
+        <p class="status" id="ppSendStatus" role="status"></p>
+      </div>
+    </section>
+  </article>
+</main>
+<script src="/common.js"></script>
+<script src="/profile-view.js" defer></script>
+<footer class="footer legal-foot"><div><a class="brand" href="/"><img class="logo" src="/logo.svg" alt="" width="48" height="48"><span class="wm"><i class="p">Pious</i><i class="h">Half</i></span></a> <span class="muted">by Salaamify™ Group</span> · GSTIN 27BMLPS1698J1Z7 · Mumbai, India<br><span class="muted">Support: <a href="mailto:peace@pioushalf.com">peace@pioushalf.com</a></span></div><div class="links"><a href="/privacy.html">Privacy Policy</a><a href="/terms.html">Terms of Use</a><a href="/refund-policy.html">Refund Policy</a><a href="/legal.html#disclaimer">Disclaimer</a><a href="/legal.html#guidelines">Community Guidelines</a><a href="/legal.html#safety">Trust &amp; Safety</a><a href="/contact.html">Contact us</a><a href="/legal.html#grievance">Grievance Officer</a></div><p class="muted small social">Follow us: <a href="https://wa.me/917900193940" target="_blank" rel="noopener noreferrer">WhatsApp</a> · <a href="https://www.instagram.com/salaamify_official_store" target="_blank" rel="noopener noreferrer">Instagram</a> · <a href="https://www.facebook.com/salaamify_official_store" target="_blank" rel="noopener noreferrer">Facebook</a> · <a href="https://www.pinterest.com/Salaamify" target="_blank" rel="noopener noreferrer">Pinterest</a></p><p class="muted small copyright">© 2026 PiousHalf by Salaamify™ Group. All rights reserved. The name, logo, design, text and images may not be copied or reused without written permission.</p></footer>
+<script src="/whoami.js" defer></script>
+<script src="/protect.js" defer></script>
+</body>
+</html>

@@ -125,7 +125,8 @@ async function loadProfile(fromLogin) {
   const d = r.data; me = d;
   if (next) { location.href = next; return; }
   const complete = !!(d.profile && d.profile.display_name && d.profile.answers_locked_at);
-  if (complete && fromLogin) { location.href = "/dashboard.html"; return; }
+  const wantsView = new URLSearchParams(location.search).has("view");
+  if (complete && (fromLogin || (!wantsView && location.hash !== "#trust" && !editing))) { location.href = "/dashboard.html"; return; }
   await loadQs();
   const f = $("profileForm");
   if (d.profile) for (const [k, v] of Object.entries(d.profile)) if (f.elements[k] && v != null) f.elements[k].value = v;

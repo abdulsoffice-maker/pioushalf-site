@@ -26,6 +26,8 @@ const form = document.getElementById("checkoutForm");
 const statusEl = document.getElementById("coStatus");
 const payBtn = document.getElementById("payBtn");
 let selectedPlan = null;
+let acctEmail = null;
+fetch("/api/me", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then(d => { if (d && d.member) acctEmail = d.member.email; }).catch(() => {});
 
 document.getElementById("stateSel").innerHTML = '<option value="">Select state</option>' + STATES.map(s => `<option>${s}</option>`).join("");
 
@@ -34,7 +36,7 @@ document.querySelectorAll("[data-plan]").forEach(btn => btn.addEventListener("cl
   document.getElementById("coPlan").textContent = PLAN_NAMES[selectedPlan];
   statusEl.textContent = ""; statusEl.className = "status";
   modal.hidden = false;
-  form.elements.email.readOnly = false;
+  if (acctEmail) { form.elements.email.value = acctEmail; form.elements.email.readOnly = true; } else form.elements.email.readOnly = false;
   regionSel.value = cur === "USD" ? "abroad" : "india";
   setRegion();
   form.elements.name.focus();
