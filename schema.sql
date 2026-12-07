@@ -107,6 +107,8 @@ CREATE TABLE IF NOT EXISTS profiles (
   answers TEXT,            -- JSON of the character questionnaire, locked once saved
   answers_locked_at TEXT,
   state TEXT,
+  dob TEXT, origin_father TEXT, origin_mother TEXT, quran_translation TEXT, health_notes TEXT, role_model TEXT,
+  employer TEXT, employer_city TEXT, joined_on TEXT, hr_ref TEXT, saved_search TEXT,
   social_links TEXT,       -- JSON {instagram, facebook, linkedin}; shown only after both guardians unlock contacts
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

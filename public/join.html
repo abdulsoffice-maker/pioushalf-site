@@ -24,7 +24,7 @@
   <button class="btn ghost-dark small" id="logoutBtn" hidden>Sign out</button>
 </header>
 <section class="band" aria-label="Verse on marriage">
-  <figure class="verse"><p class="ar" lang="ar" dir="rtl">وَأَنْكِحُوا الْأَيَامَىٰ مِنكُمْ وَالصَّالِحِينَ مِنْ عِبَادِكُمْ وَإِمَائِكُمْ ۚ إِن يَكُونُوا فُقَرَاءَ يُغْنِهِمُ اللَّهُ مِن فَضْلِهِ ۗ وَاللَّهُ وَاسِعٌ عَلِيمٌ</p><blockquote class="en">And marry the unmarried among you and the righteous among your male slaves and female slaves. If they should be poor, Allah will enrich them from His bounty, and Allah is all-Encompassing and Knowing.</blockquote><figcaption><span class="ref">Qur’an 24:32 · Surah An-Nur</span><span class="tr">Translation: Saheeh International</span></figcaption></figure>
+  <figure class="verse"><p class="ar" lang="ar" dir="rtl">وَأَنْكِحُوا الْأَيَامَىٰ مِنكُمْ وَالصَّالِحِينَ مِنْ عِبَادِكُمْ وَإِمَائِكُمْ ۚ إِن يَكُونُوا فُقَرَاءَ يُغْنِهِمُ اللَّهُ مِن فَضْلِهِ ۗ وَاللَّهُ وَاسِعٌ عَلِيمٌ</p><blockquote class="en">And marry the unmarried among you and the righteous among your male slaves and female slaves. If they should be poor, Allah will enrich them from His bounty, and Allah is all-Encompassing and Knowing.</blockquote><figcaption><span class="ref">Qur’an 24:32 · Surah An-Nur</span><span class="tr">Saheeh International</span></figcaption></figure>
 </section>
 
 <main class="join">
@@ -57,7 +57,7 @@
     <h1 id="viewName">My profile</h1>
     <p class="banner" id="viewNote" hidden></p>
     <div id="viewBody"></div>
-    <p class="muted small">Your answers to the questions are locked so every member can trust them. You can edit your written details and links at any time. A change to your name, age, country, education or profession is checked by our team before it shows.</p>
+    <p class="muted small">Your answers to the questions are locked so every member can trust them. You can edit your written details and links at any time. A change to your name, date of birth, country, education, profession, family origin or work details is checked by our team before it shows.</p>
     <p><button class="btn gold big" type="button" id="editBtn">Edit my profile</button> <button class="btn navybtn" type="button" id="viewPhotos">My photos and verification</button> <a class="btn ghost-dark" href="/dashboard.html">Go to dashboard</a></p>
   </section>
 
@@ -72,16 +72,30 @@
           <select name="gender"><option value="">Choose</option><option value="brother">Brother</option><option value="sister">Sister</option></select>
         </label>
         <label>First name or initials<input name="display_name" maxlength="40" required></label>
-        <label>Age<input name="age" type="number" min="18" max="80" required inputmode="numeric"></label>
+        <label>Date of birth <span class="muted small">(exactly as on your ID)</span><input name="dob" type="date" required min="1946-01-01"></label>
         <label>City<input name="city" maxlength="60"></label>
         <label>State<input name="state" maxlength="60"></label>
         <label>Country<input name="country" maxlength="60"></label>
         <label>Languages<input name="languages" maxlength="120" placeholder="Urdu, English, Arabic"></label>
         <label>Profession<input name="profession" maxlength="80"></label>
         <label>Education<input name="education" maxlength="120"></label>
+        <label>Father's family originally from<input name="origin_father" maxlength="80" placeholder="Example: Hyderabad, Telangana"></label>
+        <label>Mother's family originally from<input name="origin_mother" maxlength="80" placeholder="Example: Lucknow, Uttar Pradesh"></label>
+        <label>Qur'an translation I read, and its author<input name="quran_translation" maxlength="100" placeholder="Example: Sahih International"></label>
+        <label>A personality I look up to and follow<input name="role_model" maxlength="100" placeholder="Example: Prophet Muhammad ﷺ, or a scholar you follow"></label>
       </div>
+      <fieldset class="full soc" id="workBox" hidden><legend>Work details <span class="muted small">(brothers)</span></legend>
+        <p class="muted small">Seen only by our verification team, never by other members. It lets us confirm your work before your profile is trusted.</p>
+        <div class="two-col">
+          <label>Current company<input name="employer" maxlength="100"></label>
+          <label>Company city<input name="employer_city" maxlength="60"></label>
+          <label>Joining date<input name="joined_on" type="date"></label>
+          <label>HR reference number<input name="hr_ref" maxlength="40" autocomplete="off"></label>
+        </div>
+      </fieldset>
       <div id="qs" class="qs"></div>
       <p class="banner" id="newQNote" hidden>We added a few new questions. Please answer the highlighted ones. Your earlier answers stay locked.</p>
+      <label class="full">Chronic illness, allergies, deficiencies or anything about health <span class="muted small">(optional; shared only after both guardians approve an interaction)</span><textarea name="health_notes" rows="2" maxlength="300" placeholder="Example: Mild dust allergy. Vitamin D deficiency, on supplements."></textarea></label>
       <label class="full">About me <span class="muted small">(a few honest lines)</span><textarea name="about" rows="3" maxlength="800" placeholder="Example: I work as a teacher, pray my five prayers, enjoy family time and want a simple, God-fearing home."></textarea></label>
       <label class="full">My interests <span class="muted small">(what I enjoy and do with my free time)</span><textarea name="lifestyle_preferences" rows="3" maxlength="600" placeholder="Example: Reading the Qur'an with translation, cooking, walking, helping at community events."></textarea></label>
       <label class="full">What I seek in a spouse<textarea name="marriage_preferences" rows="3" maxlength="600" placeholder="Example: A practising, kind and honest spouse who values family, prayer and learning the deen together."></textarea></label>

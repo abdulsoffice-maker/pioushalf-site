@@ -37,7 +37,7 @@ async function loadRooms() {
   $("roomList").innerHTML = rooms.length
     ? rooms.map(x => `<li><span><b>${esc(x.title)}</b><br><span class="pill ${x.status === "open" ? "ok" : ""}">${esc(label[x.status] || x.status)}</span></span>
         <a class="btn gold small" href="/rooms.html?id=${Number(x.id)}">Open</a></li>`).join("")
-    : `<li class="muted">No rooms yet. One opens when an introduction you approved is accepted.</li>`;
+    : `<li class="muted">No rooms yet. One opens when an interaction you approved is accepted.</li>`;
 }
 
 $("pendingList").addEventListener("click", async e => {
@@ -57,7 +57,7 @@ $("acceptBtn").addEventListener("click", async () => {
   history.replaceState(null, "", "/guardian.html");
   $("acceptPanel").hidden = true;
   $("doneTitle").textContent = `JazakAllah khair. You are now ${r.data.ward}'s guardian.`;
-  $("doneText").textContent = "We have told them. Their introductions will now come to you for approval, and you will be emailed each time. Nothing happens without your approval.";
+  $("doneText").textContent = "We have told them. Their interactions will now come to you for approval, and you will be emailed each time. Nothing happens without your approval.";
   $("doneBanner").hidden = false; window.scrollTo(0, 0);
   loadWards();
 });

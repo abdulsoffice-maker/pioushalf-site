@@ -13,6 +13,7 @@ export async function onRequestGet({ request, env }) {
   const { results } = await env.DB.prepare(
     `SELECT m.id, m.email, m.gender, m.role, m.status, m.created_at, p.display_name, p.age, p.city, p.country,
             ${TRUST_SQL.replace(/p\.member_id/g, "m.id")} AS trust_score,
+            (SELECT MAX(o.membership_end) FROM orders o JOIN customers c ON c.id = o.customer_id WHERE LOWER(c.email) = LOWER(m.email) AND o.status = 'paid' AND o.membership_end >= date('now')) AS paid_until,
             (SELECT COUNT(*) FROM guardians g WHERE g.member_id = m.id AND g.status = 'active') AS guardians
      FROM members m LEFT JOIN profiles p ON p.member_id = m.id
      WHERE (?1 = '%%' OR m.email LIKE ?1 OR p.display_name LIKE ?1)

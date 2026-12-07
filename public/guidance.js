@@ -21,24 +21,26 @@
   };
   const main = document.querySelector("main");
   if (!main) return;
-  function run() { if (document.querySelector(".guide")) return;
+  function ticker() {
+    const bar = document.querySelector("header.nav");
+    if (!bar || document.querySelector(".ticker")) return;
+    const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const t = document.createElement("div"); t.className = "ticker"; t.setAttribute("role", "region"); t.setAttribute("aria-label", "Reminders from the Qur'an and Sunnah. Hover to pause.");
+    const track = document.createElement("div"); track.className = "track";
+    const items = reduce ? [ITEMS[Math.floor(Date.now() / 86400000) % ITEMS.length]] : ITEMS.concat(ITEMS);
+    for (const it of items) {
+      const sp = document.createElement("span"); sp.className = "tk";
+      const q = document.createElement("span"); q.textContent = "\u201C" + it.t + "\u201D ";
+      const a = document.createElement("a"); a.href = it.u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = it.r.replace(" (Sahih International)", " \u00B7 Sahih International");
+      sp.append(q, a); track.appendChild(sp);
+    }
+    if (!reduce) track.style.animationDuration = Math.round(ITEMS.reduce((n, i) => n + i.t.length + i.r.length, 0) * 0.42) + "s";
+    t.appendChild(track); bar.classList.add("has-ticker"); bar.appendChild(t);
+  }
+  function run() { if (document.querySelector(".ticker")) return;
   fetch("/api/me", { credentials: "same-origin" }).then(r => r.ok ? r.json() : null).then(d => {
-    if (!d || !d.member || document.querySelector(".guide")) return;
-  let i = Math.floor(Date.now() / 86400000) % ITEMS.length;
-  const box = document.createElement("section");
-  box.className = "guide"; box.setAttribute("aria-label", "Reminder from the Qur'an and Sunnah");
-  box.innerHTML = `<p class="gtag">One Ummah, one way: the Qur'an and the authentic Sunnah</p><blockquote class="gq"></blockquote><p class="gref"></p>
-    <p class="gnav"><button type="button" class="btn ghost-dark small" id="gPrev">Previous</button> <button type="button" class="btn ghost-dark small" id="gNext">Next reminder</button></p>`;
-  const draw = () => {
-    box.querySelector(".gq").textContent = "“" + ITEMS[i].t + "”";
-    const ref = box.querySelector(".gref"); ref.textContent = ""; const a = document.createElement("a");
-    a.href = ITEMS[i].u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = ITEMS[i].r + ", read in full"; ref.appendChild(a);
-  };
-  box.querySelector("#gPrev").onclick = () => { i = (i + ITEMS.length - 1) % ITEMS.length; draw(); };
-  box.querySelector("#gNext").onclick = () => { i = (i + 1) % ITEMS.length; draw(); };
-  draw();
-  main.insertBefore(box, main.firstChild);
-
+    if (!d || !d.member || document.querySelector(".ticker")) return;
+    ticker();
     if (!main.classList.contains("dash")) return;
     const list = CHANNELS[d.member.gender];
     if (!list) return;

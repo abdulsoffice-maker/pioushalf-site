@@ -1,7 +1,8 @@
 // GET  /api/admin/changes -> pending changes to essential profile facts (name, age, country, education, profession).
 // POST /api/admin/changes { id, decision: approve | reject } -> apply or discard one.
 import { json, adminGate, audit } from "../../_lib.js";
-const FIELDS = ["display_name", "age", "country", "education", "profession"];
+import { ageFrom } from "../profile.js";
+const FIELDS = ["display_name", "dob", "country", "education", "profession", "origin_father", "origin_mother", "employer", "employer_city", "joined_on", "hr_ref"];
 
 export async function onRequestGet({ request, env }) {
   const g = await adminGate(request, env);
@@ -20,8 +21,8 @@ export async function onRequestPost({ request, env }) {
   const row = await env.DB.prepare(`SELECT * FROM profile_changes WHERE id = ?1 AND status = 'pending'`).bind(Number(b.id)).first();
   if (!row || !FIELDS.includes(row.field)) return json({ error: "Change not found" }, 404);
   if (b.decision === "approve") {
-    const v = row.field === "age" ? Number(row.new_value) : row.new_value;
-    await env.DB.prepare(`UPDATE profiles SET ${row.field} = ?1, updated_at = datetime('now') WHERE member_id = ?2`).bind(v, row.member_id).run();
+    await env.DB.prepare(`UPDATE profiles SET ${row.field} = ?1, updated_at = datetime('now') WHERE member_id = ?2`).bind(row.new_value, row.member_id).run();
+    if (row.field === "dob") await env.DB.prepare(`UPDATE profiles SET age = ?1 WHERE member_id = ?2`).bind(ageFrom(row.new_value), row.member_id).run();
   }
   await env.DB.prepare(`UPDATE profile_changes SET status = ?1, decided_at = datetime('now'), decided_by = ?2 WHERE id = ?3`)
     .bind(b.decision === "approve" ? "approved" : "rejected", `admin:${g.me.id}`, row.id).run();

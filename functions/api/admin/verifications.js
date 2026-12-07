@@ -10,7 +10,7 @@ export async function onRequestGet({ request, env }) {
   const g = await adminGate(request, env);
   if (g.resp) return g.resp;
   const { results } = await env.DB.prepare(
-    `SELECT v.member_id, v.level, v.created_at, m.email, p.display_name, p.age, p.city
+    `SELECT v.member_id, v.level, v.created_at, m.email, p.display_name, p.age, p.city, p.dob, p.employer, p.employer_city, p.joined_on, p.hr_ref
      FROM verifications v JOIN members m ON m.id = v.member_id LEFT JOIN profiles p ON p.member_id = v.member_id
      WHERE v.status = 'pending' AND v.evidence_r2_key IS NOT NULL ORDER BY v.created_at LIMIT 200`
   ).all();

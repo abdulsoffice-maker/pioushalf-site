@@ -19,7 +19,7 @@ async function showList() {
     ? rooms.map(x => `<li><span><b>${esc(x.title)}</b><br><span class="pill ${x.status === "open" ? "ok" : ""}">${esc(ROOM_LABEL[x.status] || x.status)}</span>
         ${x.my_role === "guardian" ? `<span class="pill">You are a guardian here</span>` : ""}</span>
         <a class="btn gold small" href="/rooms.html?id=${Number(x.id)}">Open</a></li>`).join("")
-    : `<li class="muted">No rooms yet. A room opens when an introduction is accepted by both families.</li>`;
+    : `<li class="muted">No rooms yet. A room opens when an interaction is accepted by both families.</li>`;
 }
 
 /* ---------- one room ---------- */

@@ -2,8 +2,8 @@
 // It is a guide for conversation, never a promise. Answers are compared by closeness on ordered questions and by the
 // "who I would marry" choice on the question about one's way.
 import { QUESTIONS } from "./_questions.js";
-const ORDERED = ["prayer", "quran", "knowledge", "earnings", "habits", "hygiene", "manners", "forgiveness", "social", "independent", "health"];
-const WEIGHT = { prayer: 3, quran: 2, knowledge: 1, earnings: 3, habits: 3, hygiene: 1, manners: 2, forgiveness: 1, social: 1, independent: 1, health: 0, dowry: 3, work: 2 };
+const ORDERED = ["prayer", "quran", "quran_arabic", "quran_trans", "knowledge", "earnings", "habits", "hygiene", "manners", "forgiveness", "social", "independent", "health"];
+const WEIGHT = { quran_arabic: 1, quran_trans: 1, music: 2, prayer: 3, quran: 2, knowledge: 1, earnings: 3, habits: 3, hygiene: 1, manners: 2, forgiveness: 1, social: 1, independent: 1, health: 0, dowry: 3, work: 2 };
 const SUNNI = ["Sunni, following a madhhab", "Sunni, following Qur'an and authentic Sunnah directly", "Sufi-leaning Sunni"];
 const opt = id => QUESTIONS.find(q => q.id === id);
 
@@ -24,6 +24,7 @@ export function compat(a, b, locA = {}, locB = {}) {
     if (i < 0 || j < 0) continue;
     sum += w * (1 - Math.abs(i - j) / Math.max(1, o.length - 1)); wsum += w;
   }
+  if (a.music && b.music) { sum += 2 * (a.music === b.music ? 1 : 0.3); wsum += 2; }
   if (a.dowry && b.dowry) { const bad = x => x === "My family follows dowry customs"; sum += 3 * (bad(a.dowry) === bad(b.dowry) ? 1 : 0.3); wsum += 3; }
   if (a.work && b.work) { sum += 2 * (a.work === b.work ? 1 : 0.5); wsum += 2; }
   if (a.sect && b.sect) { sum += 6 * Math.min(wantsOk(a.spouse_sect, a.sect, b.sect), wantsOk(b.spouse_sect, b.sect, a.sect)); wsum += 6; }

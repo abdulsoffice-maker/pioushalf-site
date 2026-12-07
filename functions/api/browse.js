@@ -46,7 +46,7 @@ export async function onRequestGet({ request, env }) {
   if (q("education")) { where.push(`LOWER(p.education) LIKE ?`); args.push("%" + q("education").toLowerCase().replace(/[%_]/g, "") + "%"); }
   if (q("language")) { where.push(`LOWER(p.languages) LIKE ?`); args.push("%" + q("language").toLowerCase().replace(/[%_]/g, "") + "%"); }
   // Questionnaire dropdowns (exact answers).
-  for (const key of ["marital", "sect", "prayer", "quran", "dress", "habits", "work", "dowry"]) {
+  for (const key of ["marital", "sect", "prayer", "quran", "dress", "habits", "work", "dowry", "music"]) {
     const v = q(key); if (v) { where.push(`json_extract(p.answers, '$.${key}') = ?`); args.push(v); }
   }
   const minTrust = parseInt(q("min_trust")) || 0, minCompat = parseInt(q("min_compat")) || 0;

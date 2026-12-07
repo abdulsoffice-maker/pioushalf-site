@@ -1,4 +1,5 @@
 // GET /api/me -> the signed-in member, their profile, verification levels and trust score.
+import { checkAnswers } from "../_questions.js";
 import { photoSummary } from "../_photos.js";
 import { smsEnabled } from "../_sms.js";
 import { json, getMember, trustScore, LEVELS, TRUST_POINTS, SOCIAL_POINTS, isAdmin } from "../_lib.js";
@@ -20,7 +21,11 @@ export async function onRequestGet({ request, env }) {
      WHERE c.email = ?1 AND o.status = 'paid' AND o.membership_end >= date('now') ORDER BY o.membership_end DESC LIMIT 1`
   ).bind(String(member.email).toLowerCase()).first();
 
+  let ans = {}; try { ans = profile && profile.answers ? JSON.parse(profile.answers) : {}; } catch {}
+  const incomplete = !!profile && (!profile.dob || !!checkAnswers(ans, member.gender || undefined).error || !ans.marital);
+
   return json({
+    profile_incomplete: incomplete,
     membership: mem ? { active: true, plan: mem.plan, ends: mem.membership_end } : { active: false },
     guardians,
     is_admin: isAdmin(member, env),

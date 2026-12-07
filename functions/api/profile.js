@@ -7,6 +7,12 @@ const TEXT_LIMITS = {
   display_name: 40, city: 60, state: 60, country: 60, languages: 120, profession: 80, education: 120,
   marriage_goals: 600, islamic_learning: 400, family_values: 600, marriage_preferences: 600, lifestyle_preferences: 600, about: 800,
 };
+// More details. Those marked essential cannot change after the first save without admin approval.
+const EXTRA_TEXT = { origin_father: 80, origin_mother: 80, quran_translation: 100, health_notes: 300, role_model: 100, employer: 100, employer_city: 60, hr_ref: 40 };
+const BROTHER_ONLY = ["employer", "employer_city", "joined_on", "hr_ref"];
+const ESSENTIAL_FIELDS = ["display_name", "dob", "country", "education", "profession", "origin_father", "origin_mother", "employer", "employer_city", "joined_on", "hr_ref"];
+export const ageFrom = dob => { const d = new Date(dob + "T00:00:00Z"), n = new Date(); let a = n.getUTCFullYear() - d.getUTCFullYear(); if (n.getUTCMonth() < d.getUTCMonth() || (n.getUTCMonth() === d.getUTCMonth() && n.getUTCDate() < d.getUTCDate())) a--; return a; };
+const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v + "T00:00:00Z"));
 const PRAYER = ["Always on time", "Most of the time", "Working on it", "On time, every day", "Most days on time", "Still building the habit"];
 const COMMITMENT = ["Practising", "Moderately practising", "Learning"];
 const PHOTO = ["hidden", "guardian_approved"]; // the old "members" option was removed: photos are only ever shown after guardian approval
@@ -43,8 +49,25 @@ export async function onRequestPut({ request, env }) {
   }
   if (!out.display_name || out.display_name.length < 2) return json({ error: "Please add a display name (first name or initials)", field: "display_name" }, 422);
 
-  const age = Number(b.age === undefined ? old.age : b.age);
-  if (!Number.isInteger(age) || age < 18 || age > 80) return json({ error: "Age must be between 18 and 80", field: "age" }, 422);
+  // Extra details, date of birth, and the brother-only work details.
+  const isBrother = (member.gender || b.gender) === "brother";
+  const vals = { ...out };
+  for (const [field, max] of Object.entries(EXTRA_TEXT)) {
+    if (BROTHER_ONLY.includes(field) && !isBrother) { vals[field] = null; continue; }
+    const v = String(b[field] === undefined ? (old[field] ?? "") : b[field]).trim();
+    if (v.length > max) return json({ error: `${field.replace(/_/g, " ")} is too long (maximum ${max} characters)`, field }, 422);
+    const hit = field === "hr_ref" ? null : findContactInfo(v);
+    if (hit) return json({ error: `Please remove ${hit}. Contact details can only be shared after both guardians approve.`, field }, 422);
+    vals[field] = v || null;
+  }
+  const dobIn = String(b.dob === undefined ? (old.dob ?? "") : b.dob).trim();
+  if (!isDate(dobIn)) return json({ error: "Please enter your date of birth exactly as on your ID", field: "dob" }, 422);
+  const ageNew = ageFrom(dobIn);
+  if (ageNew < 18 || ageNew > 80) return json({ error: "You must be between 18 and 80 years old", field: "dob" }, 422);
+  vals.dob = dobIn;
+  const joinedIn = isBrother ? String(b.joined_on === undefined ? (old.joined_on ?? "") : b.joined_on).trim() : "";
+  if (joinedIn && (!isDate(joinedIn) || joinedIn > new Date().toISOString().slice(0, 10) || joinedIn < "1980-01-01")) return json({ error: "Please enter a valid joining date", field: "joined_on" }, 422);
+  vals.joined_on = joinedIn || null;
   if (b.prayer_consistency === undefined) b.prayer_consistency = old.prayer_consistency;
   if (b.religious_commitment === undefined) b.religious_commitment = old.religious_commitment;
   if (b.photo_privacy === undefined) b.photo_privacy = old.photo_privacy;
@@ -53,22 +76,21 @@ export async function onRequestPut({ request, env }) {
   const photo = (b.photo_privacy === "members" ? "guardian_approved" : b.photo_privacy) || "guardian_approved";
   if (!PHOTO.includes(photo)) return json({ error: "Choose a photo privacy option", field: "photo_privacy" }, 422);
 
-  // Essential facts (name, age, country, education, profession) cannot be changed freely once saved: the change waits for admin approval.
-  const ESSENTIAL = { display_name: out.display_name, age: String(age), country: out.country, education: out.education, profession: out.profession };
+  // Essential facts cannot be changed freely once saved: the change waits for admin approval. The first entry is saved directly.
   const pending = [];
   if (old.member_id) {
-    for (const [f, nv] of Object.entries(ESSENTIAL)) {
-      const ov = old[f] == null ? "" : String(old[f]), nw = nv == null ? "" : String(nv);
+    for (const f of ESSENTIAL_FIELDS) {
+      const ov = old[f] == null ? "" : String(old[f]), nw = vals[f] == null ? "" : String(vals[f]);
       if (ov && nw !== ov) {
         pending.push(f);
         await env.DB.prepare(`DELETE FROM profile_changes WHERE member_id = ?1 AND field = ?2 AND status = 'pending'`).bind(member.id, f).run();
         await env.DB.prepare(`INSERT INTO profile_changes (member_id, field, old_value, new_value) VALUES (?1,?2,?3,?4)`).bind(member.id, f, ov, nw).run();
-        if (f === "age") { /* keep the old value in force */ }
-        out[f] = f === "age" ? null : ov;
+        vals[f] = ov;
       }
     }
   }
-  const ageIn = pending.includes("age") ? Number(old.age) : age;
+  const ageIn = ageFrom(vals.dob);
+  Object.assign(out, { display_name: vals.display_name, country: vals.country, education: vals.education, profession: vals.profession });
 
   // Optional social profile links. Kept private; the other family sees them only after both guardians unlock contact details in a Discussion Room.
   let socialJson = old.social_links || null;
@@ -94,11 +116,12 @@ export async function onRequestPut({ request, env }) {
     if (chk.error) return json({ error: chk.error, field: chk.field }, 422);
     // Answers already locked can never change. Questions added later (not yet answered) may be answered once.
     let prev = {}; try { prev = old.answers ? JSON.parse(old.answers) : {}; } catch {}
-    if (lockedAt && Object.keys(prev).some(k => chk.clean[k] !== prev[k])) {
+    if (lockedAt && Object.keys(prev).some(k => k in chk.clean && chk.clean[k] !== prev[k])) {
       await audit(env, `member:${member.id}`, "answers_change_refused", "locked answers");
       return json({ error: "Your answers are locked so every member can trust them. If one is wrong, write to peace@pioushalf.com and our team will review it.", field: "answers", locked: true }, 409);
     }
-    const next = JSON.stringify({ ...prev, ...chk.clean });
+    const merged = { ...prev, ...chk.clean }; if (g === "sister") delete merged.dowry;
+    const next = JSON.stringify(merged);
     if (!lockedAt) { answersJson = next; lockedAt = new Date().toISOString(); await audit(env, `member:${member.id}`, "answers_locked", "questionnaire saved"); }
     else if (next !== old.answers) { answersJson = next; await audit(env, `member:${member.id}`, "answers_added", "new questions answered"); }
     out_prayer = chk.clean.prayer;
@@ -123,6 +146,12 @@ export async function onRequestPut({ request, env }) {
     b.religious_commitment || null, (out_prayer || b.prayer_consistency) || null, out.islamic_learning, out.family_values, out.marriage_preferences,
     out.lifestyle_preferences, out.about, photo, answersJson, lockedAt, socialJson, out.state
   ).run();
+
+  await env.DB.prepare(
+    `UPDATE profiles SET dob=?1, origin_father=?2, origin_mother=?3, quran_translation=?4, health_notes=?5, role_model=?6,
+        employer=?7, employer_city=?8, joined_on=?9, hr_ref=?10 WHERE member_id=?11`
+  ).bind(vals.dob, vals.origin_father, vals.origin_mother, vals.quran_translation, vals.health_notes, vals.role_model,
+         vals.employer, vals.employer_city, vals.joined_on, vals.hr_ref, member.id).run();
 
   return json({ ok: true, pending });
 }

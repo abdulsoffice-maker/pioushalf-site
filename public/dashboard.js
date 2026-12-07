@@ -11,7 +11,7 @@ function renderGuardians() {
     ? list.map(g => `<li><span><b>${esc(g.name)}</b> <span class="muted">(${esc(g.relationship)})</span><br>
         <span class="pill ${g.status === "active" ? "ok" : ""}">${g.status === "active" ? "Accepted" : "Invitation sent"}</span></span>
         <button class="linkbtn" data-remove="${Number(g.id)}">Remove</button></li>`).join("")
-    : `<li class="muted">No guardian yet. Add one to unlock introductions.</li>`;
+    : `<li class="muted">No guardian yet. Add one to unlock interactions.</li>`;
   $("inviteForm").hidden = list.length >= 2;
   const verified = (me.verification || []).some(v => v.level === "guardian" && v.status === "verified");
   $("trustLine").textContent = `Trust score ${me.trust_score} / 100` + (verified ? "" : ". Add a guardian to start sending interest.");
@@ -24,7 +24,7 @@ function renderChecklist() {
   const step = (title, text, state, href, cta) => ({ title, text, state, href, cta });
   const items = [
     step("Create your profile", "Your goals, deen and family values.", "done"),
-    step("Add a guardian", "A wali or parent approves every introduction.", g.length ? "done" : "todo", "#gTitle", "Add guardian"),
+    step("Add a guardian", "A wali or parent approves every interaction.", g.length ? "done" : "todo", "#gTitle", "Add guardian"),
     step("Guardian accepts", "They have 7 days to accept your invitation.", gActive ? "done" : g.length ? "wait" : "todo", "#gTitle", "See invitation"),
     step("Verify your identity", me.member.gender === "sister" ? "Free. Upload an ID. It is deleted once checked." : "Upload an ID. It is deleted once we decide.", idv === "verified" ? "done" : idv === "pending" ? "wait" : "todo", "/join.html#trust", "Upload ID"),
     step("Verify your photos", "We check the photos you uploaded are genuine and recent.", pv === "verified" ? "done" : pv === "pending" ? "wait" : "todo", "/join.html#trust", "Submit photos"),
@@ -54,7 +54,7 @@ function photoNudge() {
   if (p.expired > 0 || p.fresh < 3 || !p.full) {
     const d = document.createElement("div"); d.className = "modal"; d.id = "photoNudge"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
     d.innerHTML = '<div class="modal-card"><h2>Please refresh your photos</h2><p></p><a class="btn gold big" href="/join.html#trust">Update photos now</a></div>';
-    d.querySelector("p").textContent = p.expired > 0 ? "Some of your photos are older than 7 months. Please replace them so introductions stay honest." : "Please add 3 to 5 recent photos, including one full-length, to continue.";
+    d.querySelector("p").textContent = p.expired > 0 ? "Some of your photos are older than 7 months. Please replace them so interactions stay honest." : "Please add 3 to 5 recent photos, including one full-length, to continue.";
     document.body.appendChild(d);
   }
 }
@@ -72,7 +72,7 @@ $("inviteForm").addEventListener("submit", async e => {
 
 $("guardianList").addEventListener("click", async e => {
   const id = e.target.dataset.remove;
-  if (!id || !confirm("Remove this guardian? If you have no guardian left, your pending introductions are withdrawn.")) return;
+  if (!id || !confirm("Remove this guardian? If you have no guardian left, your pending interactions are withdrawn.")) return;
   const r = await api("/api/guardian/remove", "POST", { id: Number(id) });
   if (!r.ok) return say("inviteStatus", r.data.error || "Could not remove", "err");
   refreshMe(); loadIntros();
@@ -94,7 +94,7 @@ async function loadIntros() {
   if (!r.ok) return;
   $("sentList").innerHTML = r.data.sent.length ? r.data.sent.map(i => introRow(i, "sent")).join("") : `<li class="muted">Nothing yet.</li>`;
   $("receivedList").innerHTML = r.data.received.length ? r.data.received.map(i => introRow(i, "received")).join("")
-    : `<li class="muted">Nothing yet. Introductions appear here once both guardians have approved.</li>`;
+    : `<li class="muted">Nothing yet. Interactions appear here once both guardians have approved.</li>`;
 }
 
 document.querySelector("main").addEventListener("click", async e => {
@@ -165,7 +165,7 @@ async function loadSide() {
   fill("sideRecent", r.data.recent, "Profiles you open appear here.");
   fill("sideWish", r.data.wishlist, "Tap the heart on a profile to save it.");
 }
-(async function fillFilters() {
+window.filtersReady = (async function fillFilters() {
   try {
     const q = await (await fetch("/api/questions")).json();
     const by = Object.fromEntries(q.questions.map(x => [x.id, x]));
@@ -194,8 +194,9 @@ async function loadBrowse(reset) {
   $("moreBtn").hidden = nextOffset == null;
 }
 
-$("filterForm").addEventListener("submit", e => { e.preventDefault(); loadBrowse(true); });
-$("filterForm").addEventListener("reset", () => setTimeout(() => loadBrowse(true), 0));
+const prefsOf = () => Object.fromEntries([...new FormData($("filterForm"))].filter(([, v]) => v && v !== "0"));
+$("filterForm").addEventListener("submit", e => { e.preventDefault(); loadBrowse(true); api("/api/searchprefs", "PUT", prefsOf()); say("browseStatus", "Search saved. It will be here next time.", "ok"); });
+$("filterForm").addEventListener("reset", () => setTimeout(() => { api("/api/searchprefs", "PUT", {}); loadBrowse(true); }, 0));
 $("moreBtn").addEventListener("click", () => loadBrowse(false));
 $("deleteForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -213,10 +214,18 @@ $("logoutBtn").addEventListener("click", signOut);
   me = r.data;
   if (!me.profile || !me.member.gender) { location.href = "/join.html"; return; }
   $("hello").textContent = `Assalamu'alaykum, ${me.profile.display_name}`;
+  if (me.profile_incomplete && !$("incompleteNote")) { const n = document.createElement("p"); n.id = "incompleteNote"; n.className = "banner"; n.innerHTML = 'We added a few new details (date of birth and some questions). <a href="/join.html?view=1">Please complete your profile</a> so your profile stays trusted.'; $("hello").after(n); }
   if (!$("greetLine")) { const g = document.createElement("p"); g.id = "greetLine"; g.className = "greet"; g.textContent = "May Allah make your search easy and bless you with your righteous half."; $("hello").after(g); }
   renderGuardians();
   renderChecklist();
   loadIntros();
+  try {
+    await window.filtersReady;
+    if (me.member.gender === "brother") { const d = document.querySelector('select[name="dowry"]'); if (d) d.closest("label").hidden = true; }
+    const sp = await api("/api/searchprefs");
+    if (sp.ok) for (const [k, v] of Object.entries(sp.data.prefs || {})) { const el = $("filterForm").elements[k]; if (el) el.value = v; }
+    if (sp.ok && Object.keys(sp.data.prefs || {}).length) { const adv = document.querySelector(".adv"); if (adv && ["country","state","city","sect","prayer","quran","dress","habits","work","dowry","profession","education","language","min_trust"].some(k => sp.data.prefs[k])) adv.open = true; }
+  } catch {}
   loadBrowse(true); loadSide();
 })();
 

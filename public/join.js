@@ -100,7 +100,7 @@ async function loadQs() { if (!QS) QS = (await (await fetch("/api/questions")).j
 function drawQuestions() {
   const g = me.member.gender || $("profileForm").elements.gender.value;
   const root = $("qs"); root.innerHTML = "";
-  const list = QS.questions.concat([{ id: "marital", q: "My marital status", o: QS.marital }]);
+  const list = QS.questions.filter(q => !q.only || q.only === g).concat([{ id: "marital", q: "My marital status", o: QS.marital }]);
   for (const q of list) {
     const opts = q.o || (g === "sister" ? q.sister : q.brother) || [];
     const box = document.createElement("div"); box.className = "q"; box.dataset.id = q.id;
@@ -124,7 +124,7 @@ async function loadProfile(fromLogin) {
   if (!r.ok) return show("email");
   const d = r.data; me = d;
   if (next) { location.href = next; return; }
-  const complete = !!(d.profile && d.profile.display_name && d.profile.answers_locked_at);
+  const complete = !!(d.profile && d.profile.display_name && d.profile.answers_locked_at) && !d.profile_incomplete;
   const wantsView = new URLSearchParams(location.search).has("view");
   if (complete && (fromLogin || (!wantsView && location.hash !== "#trust" && !editing))) { location.href = "/dashboard.html"; return; }
   await loadQs();
@@ -132,10 +132,10 @@ async function loadProfile(fromLogin) {
   if (d.profile) for (const [k, v] of Object.entries(d.profile)) if (f.elements[k] && v != null) f.elements[k].value = v;
   if (d.member.gender) { f.elements.gender.value = d.member.gender; f.elements.gender.disabled = true; }
   try { const sl = d.profile && d.profile.social_links ? JSON.parse(d.profile.social_links) : {}; for (const k of ["instagram", "facebook", "linkedin"]) if (sl[k]) f.elements["social_" + k].value = sl[k]; } catch {}
-  f.elements.gender.onchange = drawQuestions;
+  f.elements.gender.onchange = () => { drawQuestions(); $("workBox").hidden = f.elements.gender.value !== "brother"; };
   try { answers = d.profile && d.profile.answers ? JSON.parse(d.profile.answers) : answers; } catch {}
   locked = !!(d.profile && d.profile.answers_locked_at);
-  drawQuestions();
+  drawQuestions(); $("workBox").hidden = (d.member.gender || f.elements.gender.value) !== "brother";
   if (locked) { const b = f.querySelector("button[type=submit]"); b.textContent = editing ? "Save changes" : "Save and continue to photos"; }
   renderTrust(d);
   $("photoPrivacy").value = (d.profile && d.profile.photo_privacy) || "guardian_approved";
@@ -154,7 +154,7 @@ function renderView(d) {
   const p = d.profile, A = (() => { try { return JSON.parse(p.answers || "{}"); } catch { return {}; } })();
   $("viewName").textContent = `${p.display_name}, ${p.age}`;
   const place = [p.city, p.state, p.country].filter(Boolean).join(", ");
-  const rows = [["Lives in", place], ["Profession", p.profession], ["Education", p.education], ["Languages", p.languages], ["Marital status", A.marital], ["My way", A.sect], ["Five daily prayers", A.prayer], ["Qur'an", A.quran], ["Dress", A.dress], ["Working after marriage", A.work]].filter(x => x[1]);
+  const rows = [["Lives in", place], ["Profession", p.profession], ["Education", p.education], ["Languages", p.languages], ["Father's family from", p.origin_father], ["Mother's family from", p.origin_mother], ["Marital status", A.marital], ["My way", A.sect], ["Five daily prayers", A.prayer], ["Glorious Qur'an", A.quran], ["Qur'an translation read", p.quran_translation], ["Looks up to", p.role_model], ["Music", A.music], ["Dress", A.dress], ["Working after marriage", A.work]].filter(x => x[1]);
   const long = (t, v) => v ? `<h3>${t}</h3><p>${esc(v)}</p>` : "";
   $("viewBody").innerHTML = `<ul class="rows">${rows.map(x => `<li><span>${esc(x[0])}</span><b>${esc(x[1])}</b></li>`).join("")}</ul>${long("About me", p.about)}${long("My interests", p.lifestyle_preferences)}${long("What I seek in a spouse", p.marriage_preferences)}<p class="muted">Trust score: <b>${Number(d.trust_score)} / 100</b></p>`;
   $("viewNote").hidden = !viewNote; $("viewNote").textContent = viewNote;
@@ -216,7 +216,7 @@ $("profileForm").addEventListener("submit", async e => {
   const f = e.target;
   const body = {}; for (const el of f.elements) if (el.name && el.type !== "checkbox") body[el.name] = el.value;
   if (f.elements.gender.disabled) body.gender = f.elements.gender.value;
-  body.age = Number(body.age); body.answers = answers;
+  body.answers = answers;
   body.social = { instagram: body.social_instagram, facebook: body.social_facebook, linkedin: body.social_linkedin };
   delete body.social_instagram; delete body.social_facebook; delete body.social_linkedin;
   if (!locked && !$("lockOk").checked) return say("profileStatus", "Please tick the box to confirm your answers are true.", "err");
@@ -230,7 +230,7 @@ $("profileForm").addEventListener("submit", async e => {
   }
   say("profileStatus", "");
   const wasEdit = editing; editing = false;
-  const names = { display_name: "name", age: "age", country: "country", education: "education", profession: "profession" };
+  const names = { display_name: "name", dob: "date of birth", country: "country", education: "education", profession: "profession", origin_father: "father's origin", origin_mother: "mother's origin", employer: "company", employer_city: "company city", joined_on: "joining date", hr_ref: "HR reference" };
   viewNote = wasEdit ? "Saved." + (r.data.pending && r.data.pending.length ? " Your change to " + r.data.pending.map(x => names[x]).join(", ") + " is waiting for our team to approve it. Until then your earlier details stay." : "") : "";
   await loadProfile(); window.dispatchEvent(new Event("who:refresh"));
   if (!wasEdit) { show("photos"); checkExpired(me.photos); }
