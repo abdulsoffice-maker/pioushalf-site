@@ -8,7 +8,7 @@ const TEXT_LIMITS = {
   marriage_goals: 600, islamic_learning: 400, family_values: 600, marriage_preferences: 600, lifestyle_preferences: 600, about: 800,
 };
 // More details. Those marked essential cannot change after the first save without admin approval.
-const EXTRA_TEXT = { origin_father: 80, origin_mother: 80, quran_translation: 100, health_notes: 300, role_model: 100, employer: 100, employer_city: 60, hr_ref: 40 };
+const EXTRA_TEXT = { origin_father: 80, origin_mother: 80, quran_translation: 100, health_notes: 300, role_model: 100, employer: 100, employer_city: 60, hr_ref: 60 };
 const BROTHER_ONLY = ["employer", "employer_city", "joined_on", "hr_ref"];
 const ESSENTIAL_FIELDS = ["display_name", "dob", "country", "education", "profession", "origin_father", "origin_mother", "employer", "employer_city", "joined_on", "hr_ref"];
 export const ageFrom = dob => { const d = new Date(dob + "T00:00:00Z"), n = new Date(); let a = n.getUTCFullYear() - d.getUTCFullYear(); if (n.getUTCMonth() < d.getUTCMonth() || (n.getUTCMonth() === d.getUTCMonth() && n.getUTCDate() < d.getUTCDate())) a--; return a; };

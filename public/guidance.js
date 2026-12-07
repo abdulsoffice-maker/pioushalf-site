@@ -34,7 +34,7 @@
       const a = document.createElement("a"); a.href = it.u; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = it.r.replace(" (Sahih International)", " \u00B7 Sahih International");
       sp.append(q, a); track.appendChild(sp);
     }
-    if (!reduce) track.style.animationDuration = Math.round(ITEMS.reduce((n, i) => n + i.t.length + i.r.length, 0) * 0.06) + "s";
+    if (!reduce) track.style.animationDuration = Math.round(ITEMS.reduce((n, i) => n + i.t.length + i.r.length, 0) * 0.12) + "s";
     t.appendChild(track); bar.classList.add("has-ticker"); bar.appendChild(t);
   }
   function run() { if (document.querySelector(".ticker")) return;
