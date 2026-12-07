@@ -56,7 +56,7 @@ $("acceptBtn").addEventListener("click", async () => {
   if (!r.ok) return say("acceptStatus", r.data.error || "Could not accept", "err");
   history.replaceState(null, "", "/guardian.html");
   $("acceptPanel").hidden = true;
-  $("doneTitle").textContent = `JazakAllah khair. You are now ${r.data.ward}'s guardian.`;
+  $("doneTitle").textContent = `Jazakallahu khairan. You are now ${r.data.ward}'s guardian.`;
   $("doneText").textContent = "We have told them. Their interactions will now come to you for approval, and you will be emailed each time. Nothing happens without your approval.";
   $("doneBanner").hidden = false; window.scrollTo(0, 0);
   loadWards();

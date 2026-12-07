@@ -12,7 +12,8 @@ function renderGuardians() {
         <span class="pill ${g.status === "active" ? "ok" : ""}">${g.status === "active" ? "Accepted" : "Invitation sent"}</span></span>
         <button class="linkbtn" data-remove="${Number(g.id)}">Remove</button></li>`).join("")
     : `<li class="muted">No guardian yet. Add one to unlock interactions.</li>`;
-  $("inviteForm").hidden = list.length >= 2;
+  $("addGuardianBtn").hidden = list.length >= 2 || !$("inviteForm").hidden;
+  if (list.length >= 2) $("inviteForm").hidden = true;
   const verified = (me.verification || []).some(v => v.level === "guardian" && v.status === "verified");
   $("trustLine").textContent = `Trust score ${me.trust_score} / 100` + (verified ? "" : ". Add a guardian to start sending interest.");
 }
@@ -28,10 +29,11 @@ function renderChecklist() {
     step("Guardian accepts", "They have 7 days to accept your invitation.", gActive ? "done" : g.length ? "wait" : "todo", "#gTitle", "See invitation"),
     step("Verify your identity", me.member.gender === "sister" ? "Free. Upload an ID. It is deleted once checked." : "Upload an ID. It is deleted once we decide.", idv === "verified" ? "done" : idv === "pending" ? "wait" : "todo", "/join.html#trust", "Upload ID"),
     step("Verify your photos", "We check the photos you uploaded are genuine and recent.", pv === "verified" ? "done" : pv === "pending" ? "wait" : "todo", "/join.html#trust", "Submit photos"),
-    me.membership && me.membership.active
-      ? step("Membership active", `Your plan runs until ${me.membership.ends}. JazakAllah khair.`, "done")
+    me.is_admin ? null : me.membership && me.membership.active
+      ? step("Membership active", `Your plan runs until ${me.membership.ends}. Jazakallahu khairan.`, "done")
       : step("Choose a membership", "Pick a plan when you are ready to send interest.", "todo", "/plans.html", "See plans"),
   ];
+  items.splice(0, items.length, ...items.filter(Boolean));
   const done = items.filter(i => i.state === "done").length, pct = Math.round(done / items.length * 100);
   $("clBar").setAttribute("aria-valuenow", pct); $("clBar").firstElementChild.style.width = pct + "%";
   const next = items.find(i => i.state !== "done");
@@ -46,6 +48,7 @@ async function refreshMe() {
   me = r.data;
   renderGuardians();
   renderChecklist();
+  $("adminNote").hidden = !me.is_admin;
   photoNudge();
 }
 
@@ -60,12 +63,13 @@ function photoNudge() {
 }
 
 
+$("addGuardianBtn").addEventListener("click", () => { $("inviteForm").hidden = false; $("addGuardianBtn").hidden = true; $("inviteForm").querySelector("input").focus(); });
 $("inviteForm").addEventListener("submit", async e => {
   e.preventDefault();
   say("inviteStatus", "Sending…");
   const r = await api("/api/guardian/invite", "POST", Object.fromEntries(new FormData(e.target)));
   if (!r.ok) return say("inviteStatus", r.data.error || "Could not send the invitation", "err");
-  e.target.reset();
+  e.target.reset(); e.target.hidden = true;
   say("inviteStatus", "Invitation sent. Your guardian has 7 days to accept.", "ok");
   refreshMe();
 });
@@ -139,7 +143,8 @@ const compatBadge = p => p.compat == null ? "" : `<span class="pill ok" title="H
 function card(p) {
   const status = p.interest_status && !["declined", "withdrawn"].includes(p.interest_status) ? STATUS_LABEL[p.interest_status] : null;
   return `<article class="mcard">
-    <h3>${esc(p.display_name)}, ${esc(p.age)}</h3>
+    <h3>${paidMark(p)}${esc(p.display_name)}, ${esc(p.age)}</h3>
+    <p>${activePill(p)}</p>
     <p class="muted">${esc(where(p) + (p.profession ? " · " + p.profession : ""))}</p>
     <p class="small">${esc([p.marital, p.sect].filter(Boolean).join(" · "))}</p>
     <p>${compatBadge(p)} <span class="pill">Trust ${Number(p.trust_score)} / 100</span></p>
@@ -157,7 +162,7 @@ function card(p) {
 }
 
 // ---- side lists, wishlist, full profile ----
-const mini = p => `<li><a class="minibtn" href="/profile.html?id=${Number(p.id)}"><b>${esc(p.display_name)}, ${esc(p.age)}</b><span>${esc(where(p))}</span>${p.compat == null ? "" : `<i>${Number(p.compat)}%</i>`}</a></li>`;
+const mini = p => `<li><a class="minibtn" href="/profile.html?id=${Number(p.id)}"><b>${paidMark(p)}${esc(p.display_name)}, ${esc(p.age)}</b><span>${esc(where(p))}</span>${p.compat == null ? "" : `<i>${Number(p.compat)}%</i>`}</a></li>`;
 async function loadSide() {
   const r = await api("/api/home"); if (!r.ok) return;
   const fill = (id, list, empty) => { $(id).innerHTML = list.length ? list.map(mini).join("") : `<li class="muted">${empty}</li>`; };

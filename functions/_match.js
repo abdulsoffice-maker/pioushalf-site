@@ -20,7 +20,7 @@ export function compat(a, b, locA = {}, locB = {}) {
   let sum = 0, wsum = 0;
   for (const id of ORDERED) {
     const w = WEIGHT[id]; if (!w || !a[id] || !b[id]) continue;
-    const o = opt(id).o, i = o.indexOf(a[id]), j = o.indexOf(b[id]);
+    const q = opt(id), o = q.o || [...new Set([...(q.brother || []), ...(q.sister || [])])], i = o.indexOf(a[id]), j = o.indexOf(b[id]);
     if (i < 0 || j < 0) continue;
     sum += w * (1 - Math.abs(i - j) / Math.max(1, o.length - 1)); wsum += w;
   }

@@ -63,6 +63,7 @@ CREATE TABLE IF NOT EXISTS members (
   email_verified_at TEXT,
   last_login_at TEXT,
   inactive_warned_at TEXT,   -- reminder sent after 6 months without signing in
+  last_seen_at TEXT,
   inactive_at TEXT,          -- profile hidden after 7 months; cleared on next sign-in
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

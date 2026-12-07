@@ -7,7 +7,7 @@ async function load() {
   const list = r.data.profiles;
   if (!list.length) { $("wlGrid").innerHTML = ""; return say("wlStatus", "Nothing saved yet. Tap the heart on a profile to save it here."); }
   say("wlStatus", "");
-  $("wlGrid").innerHTML = list.map(p => `<article class="mcard"><h3>${esc(p.display_name)}, ${esc(p.age)}</h3>
+  $("wlGrid").innerHTML = list.map(p => `<article class="mcard"><h3>${paidMark(p)}${esc(p.display_name)}, ${esc(p.age)}</h3><p>${activePill(p)}</p>
     <p class="muted">${esc(where(p) + (p.profession ? " · " + p.profession : ""))}</p>
     <p>${p.compat == null ? "" : `<span class="pill ok">${Number(p.compat)}% match</span> `}<span class="pill">Trust ${Number(p.trust_score)} / 100</span></p>
     ${p.about ? `<p class="clamp">${esc(p.about)}</p>` : ""}

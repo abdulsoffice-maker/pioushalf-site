@@ -6,9 +6,9 @@ const where = p => [p.city, p.state, p.country].filter(Boolean).join(", ");
 function draw() {
   const p = P, A = p.answers || {};
   document.title = p.display_name + " | PiousHalf";
-  $("ppName").textContent = `${p.display_name}, ${p.age}`;
+  $("ppName").innerHTML = paidMark(p) + esc(`${p.display_name}, ${p.age}`);
   $("ppPlace").textContent = [where(p), p.profession, p.education].filter(Boolean).join(" · ");
-  $("ppBadges").innerHTML = (p.compat == null ? "" : `<span class="pill ok">${Number(p.compat)}% match</span> `) + `<span class="pill">Trust ${Number(p.trust_score)} / 100</span>`;
+  $("ppBadges").innerHTML = (p.compat == null ? "" : `<span class="pill ok">${Number(p.compat)}% match</span> `) + `<span class="pill">Trust ${Number(p.trust_score)} / 100</span> ` + activePill(p);
   const ph = $("ppPhotos");
   if (p.photos.length) ph.innerHTML = p.photos.map(x => `<figure class="passport"><img src="/api/photo/${pid}?p=${Number(x.id)}" alt="Photograph of ${esc(p.display_name)}" width="210" height="270" loading="lazy" draggable="false"></figure>`).join("");
   else ph.innerHTML = `<figure class="passport locked"><div><b>Photographs</b><span>Shared only after both guardians approve an introduction, to protect modesty and privacy.</span></div></figure>`;

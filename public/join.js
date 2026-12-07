@@ -78,7 +78,7 @@ function renderTrust(d) {
       say("smsStatus", "Checking…");
       const r = await api("/api/phone/check", "POST", { phone: sf.elements.phone.value, code: sf.elements.code.value });
       if (!r.ok) return say("smsStatus", r.data.error || "Could not verify", "err");
-      say("smsStatus", "Mobile verified. JazakAllah khair.", "ok"); setTimeout(loadProfile, 700);
+      say("smsStatus", "Mobile verified. Jazakallahu khairan.", "ok"); setTimeout(loadProfile, 700);
     });
   }
   document.querySelectorAll(".uploadForm").forEach(f => f.addEventListener("submit", async e => {
@@ -123,6 +123,7 @@ async function loadProfile(fromLogin) {
   const r = await api("/api/me", "GET");
   if (!r.ok) return show("email");
   const d = r.data; me = d;
+  if (fromLogin && d.is_admin && !next) { location.href = "/admin.html"; return; }
   if (next) { location.href = next; return; }
   const complete = !!(d.profile && d.profile.display_name && d.profile.answers_locked_at) && !d.profile_incomplete;
   const wantsView = new URLSearchParams(location.search).has("view");
@@ -179,7 +180,7 @@ function renderPhotos(p) {
   const need = [];
   if (p.fresh < 3) need.push(`${3 - p.fresh} more recent photo${3 - p.fresh > 1 ? "s" : ""}`);
   if (!p.full) need.push("one full-length photo");
-  $("photoCount").textContent = need.length ? `${p.fresh} of 3 to 5 recent photos added. Still needed: ${need.join(" and ")}.` : `${p.fresh} recent photos added. Your photos are complete. JazakAllah khair.`;
+  $("photoCount").textContent = need.length ? `${p.fresh} of 3 to 5 recent photos added. Still needed: ${need.join(" and ")}.` : `${p.fresh} recent photos added. Your photos are complete. Jazakallahu khairan.`;
   $("photoCount").className = "status " + (need.length ? "" : "ok");
   $("photoForm").hidden = p.count >= 5;
   try { if (me.verification) renderTrust(me); } catch {}

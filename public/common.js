@@ -26,3 +26,18 @@ function goSignIn() {
 }
 
 async function signOut() { await api("/api/auth/logout", "POST"); location.href = "/goodbye.html"; }
+
+// Paid-member mark and "how active" text, shared by cards and profile pages.
+function paidMark(p) { return p && Number(p.paid) ? '<img class="paidmark" src="/logo.svg" width="20" height="20" alt="PiousHalf member" title="PiousHalf member"> ' : ""; }
+function activeText(ts) {
+  if (!ts) return { text: "New here", on: false };
+  const mins = (Date.now() - Date.parse(String(ts).replace(" ", "T") + "Z")) / 60000;
+  if (!(mins >= -5)) return { text: "", on: false };
+  if (mins < 5) return { text: "Online now", on: true };
+  if (mins < 60) return { text: "Active " + Math.round(mins) + " minutes ago", on: false };
+  if (mins < 1440) return { text: "Active today", on: false };
+  if (mins < 10080) return { text: "Active this week", on: false };
+  if (mins < 43200) return { text: "Active this month", on: false };
+  return { text: "Active a while ago", on: false };
+}
+function activePill(p) { const a = activeText(p && p.last_seen_at); return a.text ? `<span class="pill ${a.on ? "online" : ""}">${a.on ? "&#9679; " : ""}${esc(a.text)}</span>` : ""; }

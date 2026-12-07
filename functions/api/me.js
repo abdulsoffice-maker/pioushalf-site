@@ -21,6 +21,7 @@ export async function onRequestGet({ request, env }) {
      WHERE c.email = ?1 AND o.status = 'paid' AND o.membership_end >= date('now') ORDER BY o.membership_end DESC LIMIT 1`
   ).bind(String(member.email).toLowerCase()).first();
 
+  const w = await env.DB.prepare(`SELECT COUNT(*) AS c FROM guardians WHERE LOWER(email) = LOWER(?1) AND status != 'removed'`).bind(member.email).first();
   let ans = {}; try { ans = profile && profile.answers ? JSON.parse(profile.answers) : {}; } catch {}
   const incomplete = !!profile && (!profile.dob || !!checkAnswers(ans, member.gender || undefined).error || !ans.marital);
 
@@ -28,6 +29,7 @@ export async function onRequestGet({ request, env }) {
     profile_incomplete: incomplete,
     membership: mem ? { active: true, plan: mem.plan, ends: mem.membership_end } : { active: false },
     guardians,
+    wards_count: (w && w.c) || 0,
     is_admin: isAdmin(member, env),
     member: { id: member.id, email: member.email, gender: member.gender, role: member.role },
     profile: profile || null,

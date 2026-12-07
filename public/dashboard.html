@@ -69,12 +69,14 @@
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="clBar"><i></i></div>
     <p class="muted" id="clSummary"></p>
     <ol class="rows steps-list" id="clList"></ol>
+    <p id="adminNote" class="note" hidden>You are signed in as the PiousHalf team. <a class="btn navybtn small" href="/admin.html">Open the admin area</a></p>
   </section>
 
   <section class="panel wide" aria-labelledby="gTitle">
     <h2 id="gTitle">Your guardians</h2>
     <p class="muted">A guardian (wali) approves every interaction before any contact happens. You can have up to two.</p>
     <ul class="rows" id="guardianList"></ul>
+    <p><button class="btn gold" type="button" id="addGuardianBtn">Add guardian</button></p>
     <form id="inviteForm" class="form two-col" novalidate hidden>
       <label>Guardian's name<input name="name" maxlength="60" required></label>
       <label>Guardian's email<input name="email" type="email" required inputmode="email"></label>
@@ -85,8 +87,9 @@
         </select>
       </label>
       <p class="muted small full">Your guardian must be a close relative who knows you well. An imam or teacher is accepted only if you have no family to turn to, and our team will review it.</p>
-      <div class="full"><button class="btn gold" type="submit">Send invitation</button><p class="status" id="inviteStatus" role="status"></p></div>
+      <div class="full"><button class="btn gold" type="submit">Send invitation</button></div>
     </form>
+    <p class="status" id="inviteStatus" role="status"></p>
   </section>
 
   <section class="panel wide" aria-labelledby="iTitle">

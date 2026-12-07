@@ -80,7 +80,7 @@ async function preparePayPal() {
         setStatus("Confirming payment…");
         const r = await fetch("/api/paypal/capture", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ orderID: data.orderID }) });
         const o = await r.json();
-        if (r.ok) setStatus("Payment received. Invoice " + o.invoice_no + " has been emailed to you. JazakAllah khair.", "ok"); else setStatus(o.error || "Payment could not be confirmed. Contact support.", "err");
+        if (r.ok) setStatus("Payment received. Invoice " + o.invoice_no + " has been emailed to you. Jazakallahu khairan.", "ok"); else setStatus(o.error || "Payment could not be confirmed. Contact support.", "err");
       },
       onError: err => setStatus((err && err.message) || "PayPal could not complete. Please try again.", "err"),
     }).render("#paypalBox");
@@ -108,7 +108,7 @@ form.addEventListener("submit", async e => {
         setStatus("Confirming payment…");
         const v = await fetch("/api/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(r) });
         const vo = await v.json();
-        if (v.ok) setStatus("Payment received. Invoice " + vo.invoice_no + " has been emailed to you. JazakAllah khair.", "ok");
+        if (v.ok) setStatus("Payment received. Invoice " + vo.invoice_no + " has been emailed to you. Jazakallahu khairan.", "ok");
         else setStatus(vo.error || "Payment could not be verified. Contact support.", "err");
       },
       modal: { ondismiss: () => { payBtn.disabled = false; setStatus("Payment cancelled."); } }

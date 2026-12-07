@@ -1,11 +1,11 @@
 // GET /api/browse?...filters  -> opposite-gender, guardian-verified profiles, ranked by compatibility.
 // Shows only profile basics. Never emails, contact details or photos.
-import { json, getMember, TRUST_SQL, hasActiveMembership } from "../_lib.js";
+import { json, getMember, TRUST_SQL, PAID_SQL, hasActiveMembership } from "../_lib.js";
 import { freeWindow } from "../_plans.js";
 import { compat, parseAnswers } from "../_match.js";
 
 export const CARD_COLS = `p.member_id AS id, p.display_name, p.age, p.city, p.state, p.country, p.profession, p.education,
-  p.religious_commitment, p.prayer_consistency, p.about, p.updated_at, p.answers, ${TRUST_SQL} AS trust_score`;
+  p.religious_commitment, p.prayer_consistency, p.about, p.updated_at, p.answers, m.last_seen_at, ${PAID_SQL} AS paid, ${TRUST_SQL} AS trust_score`;
 
 export function shape(r, mine, viewerId) {
   const a = parseAnswers(r.answers);

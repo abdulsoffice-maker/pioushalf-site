@@ -5,7 +5,8 @@ async function whoRun() {
   if (!me || !me.member) return;
   const header = out.parentElement;
   let nav = header.querySelector("nav"); if (!nav) { nav = document.createElement("nav"); nav.setAttribute("aria-label", "Account"); out.before(nav); }
-  const links = [["/", "Home"], ["/dashboard.html", "Dashboard"], ["/join.html?view=1", "My profile"], ["/rooms.html", "Discussion rooms"], ["/guardian.html", "Guardian"]];
+  const links = [["/", "Home"], ["/dashboard.html", "Dashboard"], ["/join.html?view=1", "My profile"], ["/rooms.html", "Discussion rooms"]];
+  if (me.wards_count > 0) links.push(["/guardian.html", "Guardian"]);
   if (me.is_admin) links.push(["/admin.html", "Admin"]);
   const here = location.pathname.replace(/\.html$/, "");
   nav.innerHTML = "";
@@ -14,6 +15,7 @@ async function whoRun() {
   let who = document.getElementById("whoName");
   if (!who) { who = document.createElement("a"); who.id = "whoName"; who.className = "who"; who.href = "/join.html?view=1"; out.before(who); }
   who.textContent = name; who.title = "My profile";
+  if (me.membership && me.membership.active) { const i = document.createElement("img"); i.src = "/logo.svg"; i.alt = "PiousHalf member"; i.title = "PiousHalf member"; i.className = "paidmark"; i.width = 20; i.height = 20; who.prepend(i); }
   out.hidden = false;
 }
 whoRun();

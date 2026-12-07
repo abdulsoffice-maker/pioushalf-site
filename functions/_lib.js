@@ -19,11 +19,18 @@ export async function getMember(request, env) {
   const m = (request.headers.get("cookie") || "").match(/(?:^|;\s*)sal_session=([a-f0-9]{64})/);
   if (!m) return null;
   const hash = await sha256Hex(m[1]);
-  return await env.DB.prepare(
+  const me = await env.DB.prepare(
     `SELECT m.* FROM sessions s JOIN members m ON m.id = s.member_id
      WHERE s.token_hash = ?1 AND s.expires_at > datetime('now') AND m.status = 'active'`
   ).bind(hash).first();
+  if (me) {
+    // "Active" indicator: stamp at most once every two minutes.
+    try { await env.DB.prepare(`UPDATE members SET last_seen_at = datetime('now') WHERE id = ?1 AND (last_seen_at IS NULL OR last_seen_at < datetime('now','-2 minutes'))`).bind(me.id).run(); } catch {}
+  }
+  return me;
 }
+// For member cards: is this person on a paid plan right now?
+export const PAID_SQL = `EXISTS (SELECT 1 FROM orders po JOIN customers pc ON pc.id = po.customer_id WHERE LOWER(pc.email) = LOWER(m.email) AND po.status = 'paid' AND po.membership_end >= date('now'))`;
 
 // Trust score: 100 points across the five verification levels.
 // Mobile verification is not offered yet, so it carries no points. A social profile link adds 10.
