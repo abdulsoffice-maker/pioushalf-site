@@ -371,4 +371,4 @@ table.adm,.join table{width:100%;table-layout:auto;border-collapse:collapse}
 .paidmark{width:20px;height:20px;vertical-align:-3px;margin-right:6px}
 .pill.online{background:#e3f6ea;color:#176b3a;border-color:#2E8B57;font-weight:600}
 .note{background:#eef6f0;border:1px solid #2E8B57;border-radius:12px;padding:12px 16px;margin-top:14px}
-.nav .who .paidmark{width:18px;height:18px;margin-right:6px}
+.nav .who .paidmark{width:18px;height:18px;margin:0 0 0 6px}

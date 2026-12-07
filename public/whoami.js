@@ -16,7 +16,7 @@ async function whoRun() {
   let who = document.getElementById("whoName");
   if (!who) { who = document.createElement("a"); who.id = "whoName"; who.className = "who"; who.href = "/join.html?view=1"; out.before(who); }
   who.textContent = name; who.title = "My profile";
-  if (me.membership && me.membership.active) { const i = document.createElement("img"); i.src = "/logo.svg"; i.alt = "PiousHalf member"; i.title = "PiousHalf member"; i.className = "paidmark"; i.width = 20; i.height = 20; who.prepend(i); }
+  if (me.membership && me.membership.active) { const i = document.createElement("img"); i.src = "/logo.svg"; i.alt = "PiousHalf member"; i.title = "PiousHalf member"; i.className = "paidmark"; i.width = 20; i.height = 20; who.append(i); }
   out.hidden = false;
 }
 whoRun();
