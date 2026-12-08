@@ -8,7 +8,7 @@ function meta(p) {
 function renderGuardians() {
   const list = me.guardians || [];
   $("guardianList").innerHTML = list.length
-    ? list.map(g => `<li><span><b>${esc(g.name)}</b> <span class="muted">(${esc(g.relationship)})</span><br>
+    ? list.map(g => `<li><span><b>${esc(g.name)}</b> <span class="muted">(${esc(g.relationship)})</span><br><span class="muted small">${esc(g.email)}</span><br>
         <span class="pill ${g.status === "active" ? "ok" : ""}">${g.status === "active" ? "Accepted" : "Invitation sent"}</span></span>
         <button class="linkbtn" data-remove="${Number(g.id)}">Remove</button></li>`).join("")
     : `<li class="muted">No guardian yet. Add one to unlock interactions.</li>`;
@@ -45,6 +45,7 @@ function renderChecklist() {
 async function refreshMe() {
   const r = await api("/api/me");
   if (!r.ok) return goSignIn();
+  if (r.data.is_admin) { location.href = "/admin.html"; return; }
   me = r.data;
   renderGuardians();
   renderChecklist();
@@ -244,3 +245,5 @@ $("reviewForm").addEventListener("submit", async e => {
 });
 
 document.addEventListener("error", e => { if (e.target.classList && e.target.classList.contains("thumb")) e.target.remove(); }, true);
+
+$("showDelete").addEventListener("click", () => { $("deleteForm").hidden = !$("deleteForm").hidden; if (!$("deleteForm").hidden) $("deleteForm").querySelector("select").focus(); });

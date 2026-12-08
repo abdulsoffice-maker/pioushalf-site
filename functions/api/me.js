@@ -13,7 +13,7 @@ export async function onRequestGet({ request, env }) {
   const byLevel = Object.fromEntries(results.map(r => [r.level, r.status]));
 
   const { results: guardians } = await env.DB.prepare(
-    `SELECT id, name, relationship, status, invited_at FROM guardians WHERE member_id = ?1 AND status != 'removed' ORDER BY id`
+    `SELECT id, name, email, relationship, status, invited_at FROM guardians WHERE member_id = ?1 AND status != 'removed' ORDER BY id`
   ).bind(member.id).all();
 
   const mem = await env.DB.prepare(

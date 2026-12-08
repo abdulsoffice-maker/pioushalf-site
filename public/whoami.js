@@ -9,7 +9,7 @@ async function whoRun() {
   if (me.wards_count > 0) links.push(["/guardian.html", "Guardian"]);
   if (me.is_admin) links.push(["/admin.html", "Admin"]);
   const here = location.pathname.replace(/\.html$/, "");
-  if (me.is_admin && here === "/admin") { links.length = 0; links.push(["/", "Home"], ["/admin.html", "Admin"], ["/dashboard.html", "Member view"]); }
+  if (me.is_admin) { links.length = 0; links.push(["/", "Home"], ["/admin.html", "Admin"]); }
   nav.innerHTML = "";
   for (const [href, label] of links) { const a = document.createElement("a"); a.href = href; a.textContent = label; if (here === href.replace(/\.html$/, "")) a.setAttribute("aria-current", "page"); nav.appendChild(a); }
   const name = (me.profile && me.profile.display_name) || me.member.email.split("@")[0];

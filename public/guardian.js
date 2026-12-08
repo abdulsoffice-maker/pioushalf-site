@@ -12,7 +12,7 @@ async function loadWards() {
     : `<li class="muted">Nothing in progress yet.</li>`;
 
   $("wardList").innerHTML = wards.length
-    ? wards.map(w => `<li><span><b>${esc(w.display_name || "Member")}</b> <span class="muted"><br><span class="pill ok">You are their guardian${w.accepted_at ? " since " + esc(String(w.accepted_at).slice(0, 10)) : ""}</span></span></li>`).join("")
+    ? wards.map(w => `<li><span><b>${esc(w.display_name || "Member")}</b> <span class="muted"><br><span class="pill ok">You accepted as their guardian${w.accepted_at ? " on " + esc(String(w.accepted_at).slice(0, 10)) : ""}</span></span></li>`).join("")
     : `<li class="muted">You are not looking after anyone yet.</li>`;
 
   $("pendingList").innerHTML = pending.length
